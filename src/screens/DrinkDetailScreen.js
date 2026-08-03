@@ -14,7 +14,13 @@ import { colors } from '../theme/colors';
 
 export default function DrinkDetailScreen({ route }) {
   const { drink } = route.params;
-  const { isFavorite, isFavoriteBusy, toggleFavorite } = useAuth();
+  const {
+    isFavorite,
+    isFavoriteBusy,
+    toggleFavorite,
+    favoriteError,
+    clearFavoriteError,
+  } = useAuth();
 
   const getIngredients = () => {
     const ingredients = [];
@@ -52,7 +58,20 @@ export default function DrinkDetailScreen({ route }) {
         <View style={styles.titleRow}>
           <Text style={styles.title}>{drink.strDrink}</Text>
           <Pressable
-            onPress={() => toggleFavorite(drink)}
+            accessibilityLabel={
+              favoriteActive
+                ? 'Remover dos favoritos'
+                : 'Adicionar aos favoritos'
+            }
+            accessibilityRole="button"
+            accessibilityState={{
+              busy: favoriteBusy,
+              selected: favoriteActive,
+            }}
+            onPress={() => {
+              clearFavoriteError();
+              toggleFavorite(drink);
+            }}
             disabled={favoriteBusy}
             style={[
               styles.favoriteButton,
@@ -73,6 +92,12 @@ export default function DrinkDetailScreen({ route }) {
         <Text style={styles.subtitle}>
           Uma ficha pensada para consulta rápida, preparo e inspiração.
         </Text>
+
+        {favoriteError ? (
+          <Text accessibilityLiveRegion="assertive" style={styles.errorText}>
+            {favoriteError}
+          </Text>
+        ) : null}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Ingredientes</Text>
@@ -161,6 +186,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.textMuted,
     marginBottom: 18,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 16,
   },
   section: {
     marginBottom: 16,

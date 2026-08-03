@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import FavoritesScreen from './FavoritesScreen';
 import ExploreScreen from './ExploreScreen';
 import HomeScreen from './HomeScreen';
@@ -43,6 +46,9 @@ export default function MainTabsScreen({ navigation }) {
 
           return (
             <Pressable
+              accessibilityLabel={tab.label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
               key={tab.key}
               onPress={() => setActiveTab(tab.key)}
               style={styles.tabButton}

@@ -9,13 +9,14 @@ import MainTabsScreen from './src/screens/MainTabsScreen';
 import DrinkDetailScreen from './src/screens/DrinkDetailScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import {
-  clearSessionToken,
+  clearSession,
   fetchCurrentUser,
   isAuthApiConfigured,
-  loadSessionToken,
+  isAuthenticationError,
+  loadSession,
   loginAccount,
   registerAccount,
-  saveSessionToken,
+  saveSession,
 } from './src/services/authApi';
 import { loadDrinksCatalog } from './src/services/drinksApi';
 import {
@@ -28,6 +29,12 @@ import {
 import { colors } from './src/theme/colors';
 
 const Stack = createNativeStackNavigator();
+const GUEST_USER = {
+  id: 'guest',
+  name: 'Visitante',
+  email: 'Modo visitante',
+  isGuest: true,
+};
 
 const navigationTheme = {
   ...DarkTheme,
@@ -54,28 +61,42 @@ export default function App() {
   const [favorites, setFavorites] = useState([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
   const [favoriteBusyIds, setFavoriteBusyIds] = useState([]);
+  const [favoritesHydratedUserId, setFavoritesHydratedUserId] = useState(null);
+  const [favoriteError, setFavoriteError] = useState('');
 
   useEffect(() => {
     let active = true;
 
     const restoreSession = async () => {
       try {
-        const token = await loadSessionToken();
+        const { token, user: cachedUser } = await loadSession();
 
         if (!token) {
           return;
         }
 
-        const { user: currentUser } = await fetchCurrentUser(token);
+        try {
+          const { user: currentUser } = await fetchCurrentUser(token);
 
-        if (!active) {
-          return;
+          if (!active) {
+            return;
+          }
+
+          setAccessToken(token);
+          setUser(currentUser);
+        } catch (error) {
+          if (isAuthenticationError(error)) {
+            await clearSession();
+            return;
+          }
+
+          if (active && cachedUser) {
+            setAccessToken(token);
+            setUser(cachedUser);
+          }
         }
-
-        setAccessToken(token);
-        setUser(currentUser);
       } catch (error) {
-        await clearSessionToken();
+        await clearSession();
       } finally {
         if (active) {
           setSessionLoading(false);
@@ -97,8 +118,11 @@ export default function App() {
       setCatalogLoading(true);
 
       try {
-        const { drinks: nextDrinks, source, statusMessage } =
-          await loadDrinksCatalog();
+        const {
+          drinks: nextDrinks,
+          source,
+          statusMessage,
+        } = await loadDrinksCatalog();
 
         if (!active) {
           return;
@@ -119,28 +143,37 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     let active = true;
 
     const loadFavorites = async () => {
+      setFavoritesHydratedUserId(null);
+
       if (!user) {
         setFavorites([]);
-        return;
-      }
-
-      if (catalogSource === 'mock' || !accessToken || !isAuthApiConfigured()) {
-        const localFavorites = await loadLocalFavorites(user.id);
-        if (active) {
-          setFavorites(localFavorites);
-        }
+        setFavoritesLoading(false);
         return;
       }
 
       setFavoritesLoading(true);
 
       try {
+        const shouldUseLocalOnly =
+          user.isGuest ||
+          catalogSource === 'mock' ||
+          !accessToken ||
+          !isAuthApiConfigured();
+
+        if (shouldUseLocalOnly) {
+          const localFavorites = await loadLocalFavorites(user.id);
+          if (active) {
+            setFavorites(localFavorites);
+          }
+          return;
+        }
+
         const payload = await fetchFavorites(accessToken);
 
         if (!active) {
@@ -153,13 +186,21 @@ export default function App() {
 
         setFavorites(nextFavorites);
       } catch (error) {
-        const localFavorites = await loadLocalFavorites(user.id);
+        let localFavorites = [];
+
+        try {
+          localFavorites = await loadLocalFavorites(user.id);
+        } catch {
+          localFavorites = [];
+        }
+
         if (active) {
           setFavorites(localFavorites);
         }
       } finally {
         if (active) {
           setFavoritesLoading(false);
+          setFavoritesHydratedUserId(user.id);
         }
       }
     };
@@ -172,12 +213,12 @@ export default function App() {
   }, [accessToken, catalogSource, user]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || favoritesHydratedUserId !== user.id) {
       return;
     }
 
     saveLocalFavorites(user.id, favorites).catch(() => {});
-  }, [favorites, user]);
+  }, [favorites, favoritesHydratedUserId, user]);
 
   const favoriteIds = useMemo(
     () => new Set(favorites.map((drink) => drink.idDrink)),
@@ -197,6 +238,10 @@ export default function App() {
       catalogStatus,
       catalogSource,
       favoritesLoading,
+      favoriteError,
+      clearFavoriteError() {
+        setFavoriteError('');
+      },
       isFavorite(drinkId) {
         return favoriteIds.has(drinkId);
       },
@@ -213,10 +258,14 @@ export default function App() {
           return;
         }
         setFavoriteBusyIds((current) => [...new Set([...current, drinkId])]);
+        setFavoriteError('');
 
         try {
           const shouldUseLocalOnly =
-            catalogSource === 'mock' || !accessToken || !isAuthApiConfigured();
+            user?.isGuest ||
+            catalogSource === 'mock' ||
+            !accessToken ||
+            !isAuthApiConfigured();
 
           if (favoriteIds.has(drinkId)) {
             if (!shouldUseLocalOnly) {
@@ -238,6 +287,10 @@ export default function App() {
 
             return [drink, ...current];
           });
+        } catch (error) {
+          setFavoriteError(
+            error?.message || 'Não foi possível atualizar seus favoritos.',
+          );
         } finally {
           setFavoriteBusyIds((current) =>
             current.filter((item) => item !== drinkId),
@@ -248,7 +301,7 @@ export default function App() {
         setBusy(true);
         try {
           const response = await loginAccount(credentials);
-          await saveSessionToken(response.accessToken);
+          await saveSession(response.accessToken, response.user);
           setAccessToken(response.accessToken);
           setUser(response.user);
         } finally {
@@ -259,18 +312,28 @@ export default function App() {
         setBusy(true);
         try {
           const response = await registerAccount(credentials);
-          await saveSessionToken(response.accessToken);
+          await saveSession(response.accessToken, response.user);
           setAccessToken(response.accessToken);
           setUser(response.user);
         } finally {
           setBusy(false);
         }
       },
+      async continueAsGuest() {
+        await clearSession();
+        setAccessToken(null);
+        setUser(GUEST_USER);
+        setFavorites([]);
+        setFavoritesHydratedUserId(null);
+        setFavoriteError('');
+      },
       async signOut() {
-        await clearSessionToken();
+        await clearSession();
         setAccessToken(null);
         setUser(null);
         setFavorites([]);
+        setFavoritesHydratedUserId(null);
+        setFavoriteError('');
       },
     }),
     [
@@ -281,6 +344,7 @@ export default function App() {
       catalogStatus,
       drinks,
       favoriteBusyIds,
+      favoriteError,
       favoriteIds,
       favorites,
       favoritesLoading,
@@ -319,9 +383,9 @@ export default function App() {
           {user ? (
             <>
               <Stack.Screen
-                name="Voltar"
+                name="Main"
                 component={MainTabsScreen}
-                options={{ headerShown: true }}
+                options={{ headerShown: false }}
               />
               <Stack.Screen
                 name="DrinkDetail"

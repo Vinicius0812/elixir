@@ -68,15 +68,24 @@ export default function HomeScreen({ navigation }) {
               <View style={styles.heroGlowPrimary} />
               <View style={styles.heroGlowAccent} />
               <Text style={styles.heroEyebrow}>Biblioteca de coquetelaria</Text>
-              <Text style={styles.heroTitle}>Drinks com atmosfera de bar nobre.</Text>
+              <Text style={styles.heroTitle}>
+                Drinks com atmosfera de bar nobre.
+              </Text>
               <Text style={styles.heroDescription}>
-                Explore receitas clássicas, descubra misturas marcantes e navegue
-                por uma carta com clima noturno e elegante.
+                Explore receitas clássicas, descubra misturas marcantes e
+                navegue por uma carta com clima noturno e elegante.
               </Text>
               <Text style={styles.heroUser}>
                 Bem-vindo, {user.name?.trim() || user.email}
               </Text>
-              {/* <Text style={styles.heroStatus}>{catalogStatus}</Text> */}
+              {catalogStatus ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={styles.heroStatus}
+                >
+                  {catalogStatus}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.searchWrapper}>
@@ -93,6 +102,8 @@ export default function HomeScreen({ navigation }) {
                 />
                 {searchQuery.length > 0 ? (
                   <Pressable
+                    accessibilityLabel="Limpar busca"
+                    accessibilityRole="button"
                     onPress={() => setSearchQuery('')}
                     style={styles.clearButton}
                     hitSlop={10}
@@ -102,7 +113,8 @@ export default function HomeScreen({ navigation }) {
                 ) : null}
               </View>
               <Text style={styles.searchHint}>
-                {filteredDrinks.length} drinks na carta{/*  • fonte{' '}
+                {filteredDrinks.length} drinks na carta
+                {/*  • fonte{' '}
                 {catalogSource.toUpperCase()} */}
               </Text>
             </View>

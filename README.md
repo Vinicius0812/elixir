@@ -7,7 +7,7 @@
 
 ## Como rodar o aplicativo
 
-Para testar o Elixir no celular, no emulador ou no navegador:
+Para testar o Elixir no celular ou emulador Android/iOS:
 
 ### Pré-requisitos
 
@@ -37,7 +37,7 @@ Depois reinicie o Expo com cache limpo:
 npx expo start -c
 ```
 
-Se a variável não for definida, o login e o cadastro ficam indisponíveis, mas o catálogo continua funcionando com fallback local.
+Se a variável não for definida ou a API estiver inacessível, use **Continuar sem conta**. O catálogo funciona com fallback local e os favoritos ficam salvos apenas no aparelho.
 
 ### Iniciar o projeto
 
@@ -47,7 +47,7 @@ npx expo start
 
 ### Conexão
 
-1. Abra o Expo Go no celular ou escolha Web/Android/iOS no terminal.
+1. Abra o Expo Go no celular ou escolha Android/iOS no terminal.
 2. Escaneie o QR Code gerado pelo Expo.
 3. Mantenha celular e computador na mesma rede se estiver usando a API local.
 

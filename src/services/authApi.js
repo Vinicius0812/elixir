@@ -1,7 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
+import { requestJson } from './httpClient';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 const SESSION_TOKEN_KEY = 'elixir.session.token';
+const SESSION_USER_KEY = 'elixir.session.user';
 export const REGISTER_PASSWORD_RULE =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
 
@@ -16,25 +18,7 @@ function getApiBaseUrl() {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {}),
-    },
-    ...options,
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = Array.isArray(data.message)
-      ? data.message.join(' ')
-      : data.message;
-
-    throw new Error(message ?? 'Não foi possível concluir a requisição.');
-  }
-
-  return data;
+  return requestJson(`${getApiBaseUrl()}${path}`, options);
 }
 
 export async function registerAccount(payload) {
@@ -79,10 +63,52 @@ export function saveSessionToken(token) {
   return SecureStore.setItemAsync(SESSION_TOKEN_KEY, token);
 }
 
+export function saveSessionUser(user) {
+  return SecureStore.setItemAsync(SESSION_USER_KEY, JSON.stringify(user));
+}
+
+export function saveSession(token, user) {
+  return Promise.all([saveSessionToken(token), saveSessionUser(user)]);
+}
+
 export function loadSessionToken() {
   return SecureStore.getItemAsync(SESSION_TOKEN_KEY);
 }
 
+export async function loadSessionUser() {
+  const value = await SecureStore.getItemAsync(SESSION_USER_KEY);
+
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export async function loadSession() {
+  const [token, user] = await Promise.all([
+    loadSessionToken(),
+    loadSessionUser(),
+  ]);
+
+  return { token, user };
+}
+
 export function clearSessionToken() {
   return SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
+}
+
+export function clearSession() {
+  return Promise.all([
+    SecureStore.deleteItemAsync(SESSION_TOKEN_KEY),
+    SecureStore.deleteItemAsync(SESSION_USER_KEY),
+  ]);
+}
+
+export function isAuthenticationError(error) {
+  return error?.status === 401 || error?.status === 403;
 }

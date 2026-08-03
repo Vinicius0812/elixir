@@ -1,4 +1,5 @@
 import { DRINKS } from '../data/drinkData';
+import { requestJson } from './httpClient';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 
@@ -47,13 +48,10 @@ export async function loadDrinksCatalog() {
   }
 
   try {
-    const response = await fetch(`${normalizeApiUrl(API_BASE_URL)}/drinks`);
-
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}`);
-    }
-
-    const payload = await response.json();
+    const payload = await requestJson(
+      `${normalizeApiUrl(API_BASE_URL)}/drinks`,
+      { timeoutMs: 4000 },
+    );
     const remoteDrinks = Array.isArray(payload)
       ? payload.map(mapApiDrinkToAppDrink)
       : [];

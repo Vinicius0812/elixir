@@ -5,16 +5,13 @@ import { colors } from '../theme/colors';
 
 const placeholderImage = require('../assets/placeholder.png');
 
-export default function DrinkCard({
-  name,
-  imageUrl,
-  onPress,
-  isFavorite,
-}) {
+export default function DrinkCard({ name, imageUrl, onPress, isFavorite }) {
   const imageSource = imageUrl ? { uri: imageUrl } : placeholderImage;
 
   return (
     <Pressable
+      accessibilityLabel={`Abrir receita de ${name}`}
+      accessibilityRole="button"
       style={styles.card}
       onPress={onPress}
       android_ripple={{ color: colors.surfaceSoft }}

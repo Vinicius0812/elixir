@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -26,7 +27,8 @@ const modeConfig = {
   },
   register: {
     title: 'Crie sua conta',
-    subtitle: 'Comece sua biblioteca pessoal de drinks com sincronização por conta.',
+    subtitle:
+      'Comece sua biblioteca pessoal de drinks com sincronização por conta.',
     submitLabel: 'Criar conta',
     switchLabel: 'Já tem conta? Entrar',
     switchScreen: 'Login',
@@ -35,7 +37,7 @@ const modeConfig = {
 
 export default function AuthScreen({ navigation, mode = 'login' }) {
   const config = modeConfig[mode];
-  const { signIn, signUp, busy, authConfigured } = useAuth();
+  const { signIn, signUp, continueAsGuest, busy, authConfigured } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,89 +92,126 @@ export default function AuthScreen({ navigation, mode = 'login' }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.container}
     >
-      <View style={styles.hero}>
-        <View style={styles.heroGlowPrimary} />
-        <View style={styles.heroGlowAccent} />
-        <Text style={styles.eyebrow}>Elixir account</Text>
-        <Text style={styles.title}>{config.title}</Text>
-        <Text style={styles.subtitle}>{config.subtitle}</Text>
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.hero}>
+          <View style={styles.heroGlowPrimary} />
+          <View style={styles.heroGlowAccent} />
+          <Text style={styles.eyebrow}>Elixir account</Text>
+          <Text style={styles.title}>{config.title}</Text>
+          <Text style={styles.subtitle}>{config.subtitle}</Text>
+        </View>
 
-      <View style={styles.formCard}>
-        {requiresStrongPassword ? (
-          <>
-            <Text style={styles.label}>Nome</Text>
-            <TextInput
-              autoCapitalize="words"
-              autoCorrect={false}
-              placeholder="Como você quer aparecer no app"
-              placeholderTextColor={colors.textFaint}
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-            />
-          </>
-        ) : null}
+        <View style={styles.formCard}>
+          {requiresStrongPassword ? (
+            <>
+              <Text style={styles.label}>Nome</Text>
+              <TextInput
+                accessibilityLabel="Nome"
+                autoCapitalize="words"
+                autoCorrect={false}
+                placeholder="Como você quer aparecer no app"
+                placeholderTextColor={colors.textFaint}
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+              />
+            </>
+          ) : null}
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          placeholder="você@exemplo.com"
-          placeholderTextColor={colors.textFaint}
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-        />
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            accessibilityLabel="Email"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            placeholder="você@exemplo.com"
+            placeholderTextColor={colors.textFaint}
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+          />
 
-        <Text style={styles.label}>Senha</Text>
-        <TextInput
-          secureTextEntry
-          placeholder={
-            requiresStrongPassword
-              ? '8+ chars com maiúscula, minúscula, número e símbolo'
-              : 'No mínimo 8 caracteres'
-          }
-          placeholderTextColor={colors.textFaint}
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-        />
+          <Text style={styles.label}>Senha</Text>
+          <TextInput
+            accessibilityLabel="Senha"
+            secureTextEntry
+            placeholder={
+              requiresStrongPassword
+                ? '8+ chars com maiúscula, minúscula, número e símbolo'
+                : 'No mínimo 8 caracteres'
+            }
+            placeholderTextColor={colors.textFaint}
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+          />
 
-        {!authConfigured ? (
-          <Text style={styles.warning}>{getAuthConfigurationMessage()}</Text>
-        ) : null}
+          {!authConfigured ? (
+            <Text style={styles.warning}>{getAuthConfigurationMessage()}</Text>
+          ) : null}
 
-        {requiresStrongPassword ? (
-          <Text style={styles.passwordRule}>
-            A senha do cadastro precisa ter 8+ caracteres com letra maiúscula,
-            minúscula, número e caractere especial.
+          {requiresStrongPassword ? (
+            <Text style={styles.passwordRule}>
+              A senha do cadastro precisa ter 8+ caracteres com letra maiúscula,
+              minúscula, número e caractere especial.
+            </Text>
+          ) : null}
+
+          {hintMessage ? (
+            <Text style={styles.warning}>{hintMessage}</Text>
+          ) : null}
+          {errorMessage ? (
+            <Text style={styles.error}>{errorMessage}</Text>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={disabled}
+            onPress={handleSubmit}
+            style={[
+              styles.submitButton,
+              disabled && styles.submitButtonDisabled,
+            ]}
+          >
+            {busy ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={styles.submitButtonText}>{config.submitLabel}</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate(config.switchScreen)}
+            style={styles.switchButton}
+          >
+            <Text style={styles.switchButtonText}>{config.switchLabel}</Text>
+          </Pressable>
+
+          <View style={styles.dividerRow}>
+            <View style={styles.divider} />
+            <Text style={styles.dividerText}>ou</Text>
+            <View style={styles.divider} />
+          </View>
+
+          <Pressable
+            accessibilityHint="Abre o catálogo com favoritos salvos somente neste aparelho"
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={continueAsGuest}
+            style={styles.guestButton}
+          >
+            <Text style={styles.guestButtonText}>Continuar sem conta</Text>
+          </Pressable>
+          <Text style={styles.guestDescription}>
+            Ideal para testar agora. Seus favoritos ficam apenas neste aparelho.
           </Text>
-        ) : null}
-
-        {hintMessage ? <Text style={styles.warning}>{hintMessage}</Text> : null}
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-
-        <Pressable
-          disabled={disabled}
-          onPress={handleSubmit}
-          style={[styles.submitButton, disabled && styles.submitButtonDisabled]}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Text style={styles.submitButtonText}>{config.submitLabel}</Text>
-          )}
-        </Pressable>
-
-        <Pressable
-          onPress={() => navigation.navigate(config.switchScreen)}
-          style={styles.switchButton}
-        >
-          <Text style={styles.switchButtonText}>{config.switchLabel}</Text>
-        </Pressable>
-      </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -181,6 +220,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: 16,
     justifyContent: 'center',
   },
@@ -298,5 +340,41 @@ const styles = StyleSheet.create({
     color: colors.accentSoft,
     fontSize: 14,
     fontWeight: '600',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 14,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  dividerText: {
+    color: colors.textFaint,
+    fontSize: 12,
+  },
+  guestButton: {
+    minHeight: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.surfaceSoft,
+  },
+  guestButtonText: {
+    color: colors.accentSoft,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  guestDescription: {
+    color: colors.textFaint,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
+    textAlign: 'center',
   },
 });

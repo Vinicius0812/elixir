@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { mapApiDrinkToAppDrink } from './drinksApi';
+import { requestJson } from './httpClient';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 const FAVORITES_STORAGE_PREFIX = 'elixir.favorites';
@@ -13,26 +14,13 @@ function getApiBaseUrl() {
 }
 
 async function request(path, token, options = {}) {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+  return requestJson(`${getApiBaseUrl()}${path}`, {
+    ...options,
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
       ...(options.headers ?? {}),
     },
-    ...options,
   });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = Array.isArray(data.message)
-      ? data.message.join(' ')
-      : data.message;
-
-    throw new Error(message ?? 'Não foi possível concluir a requisição.');
-  }
-
-  return data;
 }
 
 export async function fetchFavorites(token) {

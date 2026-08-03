@@ -11,11 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
 
 export default function FavoritesScreen({ navigation }) {
-  const {
-    favorites,
-    favoritesLoading,
-    isFavorite,
-  } = useAuth();
+  const { favorites, favoritesLoading, isFavorite } = useAuth();
 
   const handlePressDrink = (drink) => {
     navigation.navigate('DrinkDetail', { drink });
@@ -47,7 +43,9 @@ export default function FavoritesScreen({ navigation }) {
         ListHeaderComponent={
           <View style={styles.hero}>
             <Text style={styles.eyebrow}>Coleção pessoal</Text>
-            <Text style={styles.title}>Favoritos para voltar quando quiser.</Text>
+            <Text style={styles.title}>
+              Favoritos para voltar quando quiser.
+            </Text>
             <Text style={styles.description}>
               Seus drinks salvos aparecem aqui para consulta rápida e preparo
               sem perder tempo procurando de novo.
@@ -56,10 +54,11 @@ export default function FavoritesScreen({ navigation }) {
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>Nenhum drink favoritado ainda.</Text>
+            <Text style={styles.emptyTitle}>
+              Nenhum drink favoritado ainda.
+            </Text>
             <Text style={styles.emptyDescription}>
-              Toque no coração na Home, Explorar ou no detalhe da receita para
-              montar sua própria lista.
+              Abra uma receita e toque na estrela para montar sua própria lista.
             </Text>
           </View>
         }
