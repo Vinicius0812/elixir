@@ -8,6 +8,7 @@ import { AuthContext } from './src/contexts/AuthContext';
 import MainTabsScreen from './src/screens/MainTabsScreen';
 import DrinkDetailScreen from './src/screens/DrinkDetailScreen';
 import AuthScreen from './src/screens/AuthScreen';
+import RecommendationsScreen from './src/screens/RecommendationsScreen';
 import {
   clearSession,
   fetchCurrentUser,
@@ -381,6 +382,11 @@ export default function App() {
                 name="DrinkDetail"
                 component={DrinkDetailScreen}
                 options={{ title: 'Detalhes do Drink' }}
+              />
+              <Stack.Screen
+                name="Recommendations"
+                component={RecommendationsScreen}
+                options={{ title: 'O que posso preparar?' }}
               />
             </>
           ) : (

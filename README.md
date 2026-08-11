@@ -94,6 +94,28 @@ elixir/
 5. Login, cadastro e restauração de sessão com armazenamento seguro
 6. Área administrativa para contas com papel `ADMIN`
 7. Criação, edição, publicação e arquivamento de drinks
+8. Recomendação de receitas a partir dos ingredientes disponíveis
+
+## Recomendações por ingredientes
+
+Na Home, abra **O que posso preparar?**, selecione os ingredientes que estão
+disponíveis e toque em **Ver recomendações**. A seleção é temporária e não fica
+salva na conta ou no aparelho.
+
+As receitas são ordenadas pela cobertura dos ingredientes. Resultados com pelo
+menos 60% aparecem como recomendados; quando nenhum drink alcança esse limite,
+o aplicativo mostra até três opções em **Quase lá**. Água, gelo e açúcar são
+considerados automaticamente disponíveis.
+
+Com a API conectada, o ranking considera todos os drinks publicados. Se a API
+falhar, o aplicativo repete a mesma regra usando o catálogo local e informa que
+os resultados podem ser limitados.
+
+### Testes do aplicativo
+
+```bash
+npm test
+```
 
 ## Administração do catálogo
 
