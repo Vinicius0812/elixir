@@ -92,3 +92,15 @@ elixir/
 3. Consumo da API quando `EXPO_PUBLIC_API_URL` está configurada
 4. Fallback automático para mock local quando a API falha, não existe ou está sem drinks publicados
 5. Login, cadastro e restauração de sessão com armazenamento seguro
+6. Área administrativa para contas com papel `ADMIN`
+7. Criação, edição, publicação e arquivamento de drinks
+
+## Administração do catálogo
+
+Depois que uma conta for promovida pela API, uma aba **Admin** aparece automaticamente no aplicativo. Nela é possível criar categorias, cadastrar ingredientes junto da receita, salvar rascunhos, publicar e arquivar drinks.
+
+Os ingredientes são informados um por linha no formato:
+
+```text
+nome | quantidade | unidade
+```

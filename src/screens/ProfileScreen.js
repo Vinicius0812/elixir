@@ -28,7 +28,11 @@ export default function ProfileScreen() {
         <View style={styles.statRow}>
           <Text style={styles.statLabel}>Tipo de acesso</Text>
           <Text style={styles.statValue}>
-            {user?.isGuest ? 'Visitante' : 'Conta sincronizada'}
+            {user?.isGuest
+              ? 'Visitante'
+              : user?.role === 'ADMIN'
+                ? 'Administrador'
+                : 'Conta sincronizada'}
           </Text>
         </View>
       </View>

@@ -49,12 +49,15 @@ export async function loadDrinksCatalog() {
 
   try {
     const payload = await requestJson(
-      `${normalizeApiUrl(API_BASE_URL)}/drinks`,
+      `${normalizeApiUrl(API_BASE_URL)}/drinks?limit=50`,
       { timeoutMs: 4000 },
     );
-    const remoteDrinks = Array.isArray(payload)
-      ? payload.map(mapApiDrinkToAppDrink)
-      : [];
+    const items = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.items)
+        ? payload.items
+        : [];
+    const remoteDrinks = items.map(mapApiDrinkToAppDrink);
 
     if (remoteDrinks.length === 0) {
       return {

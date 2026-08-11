@@ -9,9 +9,11 @@ import FavoritesScreen from './FavoritesScreen';
 import ExploreScreen from './ExploreScreen';
 import HomeScreen from './HomeScreen';
 import ProfileScreen from './ProfileScreen';
+import AdminScreen from './AdminScreen';
+import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
 
-const TABS = [
+const BASE_TABS = [
   { key: 'home', label: 'Home', icon: 'wine-outline' },
   { key: 'favorites', label: 'Favoritos', icon: 'star-outline' },
   { key: 'explore', label: 'Explorar', icon: 'search-outline' },
@@ -19,8 +21,20 @@ const TABS = [
 ];
 
 export default function MainTabsScreen({ navigation }) {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('home');
   const insets = useSafeAreaInsets();
+  const tabs = useMemo(
+    () =>
+      user?.role === 'ADMIN'
+        ? [
+            ...BASE_TABS.slice(0, 3),
+            { key: 'admin', label: 'Admin', icon: 'construct-outline' },
+            BASE_TABS[3],
+          ]
+        : BASE_TABS,
+    [user?.role],
+  );
 
   const activeScreen = useMemo(() => {
     switch (activeTab) {
@@ -30,6 +44,8 @@ export default function MainTabsScreen({ navigation }) {
         return <ExploreScreen navigation={navigation} />;
       case 'profile':
         return <ProfileScreen navigation={navigation} />;
+      case 'admin':
+        return <AdminScreen />;
       case 'home':
       default:
         return <HomeScreen navigation={navigation} />;
@@ -41,7 +57,7 @@ export default function MainTabsScreen({ navigation }) {
       <View style={styles.content}>{activeScreen}</View>
 
       <View style={[styles.tabBar, { paddingBottom: 18 + insets.bottom }]}>
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const active = tab.key === activeTab;
 
           return (
@@ -94,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minWidth: 72,
+    minWidth: 60,
   },
   iconWrap: {
     width: 42,

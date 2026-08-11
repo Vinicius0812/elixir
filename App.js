@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -111,39 +111,27 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  const refreshCatalog = useCallback(async () => {
+    setCatalogLoading(true);
 
-    const loadCatalog = async () => {
-      setCatalogLoading(true);
+    try {
+      const {
+        drinks: nextDrinks,
+        source,
+        statusMessage,
+      } = await loadDrinksCatalog();
 
-      try {
-        const {
-          drinks: nextDrinks,
-          source,
-          statusMessage,
-        } = await loadDrinksCatalog();
-
-        if (!active) {
-          return;
-        }
-
-        setDrinks(nextDrinks);
-        setCatalogSource(source);
-        setCatalogStatus(statusMessage);
-      } finally {
-        if (active) {
-          setCatalogLoading(false);
-        }
-      }
-    };
-
-    loadCatalog();
-
-    return () => {
-      active = false;
-    };
+      setDrinks(nextDrinks);
+      setCatalogSource(source);
+      setCatalogStatus(statusMessage);
+    } finally {
+      setCatalogLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    refreshCatalog();
+  }, [refreshCatalog]);
 
   useEffect(() => {
     let active = true;
@@ -239,6 +227,7 @@ export default function App() {
       catalogSource,
       favoritesLoading,
       favoriteError,
+      refreshCatalog,
       clearFavoriteError() {
         setFavoriteError('');
       },
@@ -348,6 +337,7 @@ export default function App() {
       favoriteIds,
       favorites,
       favoritesLoading,
+      refreshCatalog,
       user,
     ],
   );

@@ -100,7 +100,11 @@ export default function ExploreScreen({ navigation }) {
             </ScrollView>
 
             <View style={styles.categorySection}>
-              <Text style={styles.categoryTitle}>Categorias em destaque</Text>
+              <View style={styles.categoryHeading}>
+                <View style={styles.categoryAccent} />
+                <Text style={styles.categoryTitle}>Categorias em destaque</Text>
+                <View style={styles.categoryDivider} />
+              </View>
               <View style={styles.categoryGrid}>
                 {featuredCategories.map((category) => (
                   <View key={category} style={styles.categoryPill}>
@@ -177,25 +181,37 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   categorySection: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 8,
-    padding: 20,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 14,
+  },
+  categoryHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  categoryAccent: {
+    width: 4,
+    height: 22,
+    marginRight: 10,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
   },
   categoryTitle: {
     color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 14,
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  categoryDivider: {
+    flex: 1,
+    height: 1,
+    marginLeft: 12,
+    backgroundColor: colors.border,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
+    marginTop: 14,
   },
   categoryPill: {
     paddingHorizontal: 14,
