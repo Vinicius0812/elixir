@@ -25,6 +25,16 @@ jest.mock('../services/recommendationsApi', () => {
   };
 });
 
+jest.mock('../services/pantryApi', () => ({
+  addShoppingListItems: jest.fn(),
+  fetchPantry: jest.fn(),
+  loadLocalPantry: jest.fn().mockResolvedValue([]),
+  loadLocalShoppingList: jest.fn().mockResolvedValue([]),
+  replacePantry: jest.fn(),
+  saveLocalPantry: jest.fn().mockResolvedValue(undefined),
+  saveLocalShoppingList: jest.fn().mockResolvedValue(undefined),
+}));
+
 const margarita = {
   idDrink: 'drink-1',
   strDrink: 'Margarita',
@@ -38,7 +48,11 @@ describe('RecommendationsScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useAuth.mockReturnValue({ drinks: [margarita] });
+    useAuth.mockReturnValue({
+      accessToken: null,
+      drinks: [margarita],
+      user: { id: 'guest', isGuest: true },
+    });
     loadIngredientOptions.mockResolvedValue({
       items: [
         { id: 'gin', name: 'Gin', normalizedName: 'gin' },

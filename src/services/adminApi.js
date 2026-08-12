@@ -20,8 +20,8 @@ function request(path, token, options = {}) {
   });
 }
 
-export function fetchAdminDrinks(token) {
-  return request('/admin/drinks?limit=50', token);
+export function fetchAdminDrinks(token, { page = 1, limit = 20 } = {}) {
+  return request(`/admin/drinks?page=${page}&limit=${limit}`, token);
 }
 
 export function createAdminDrink(token, payload) {

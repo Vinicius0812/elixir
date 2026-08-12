@@ -153,6 +153,7 @@ export function rankLocalRecommendations(drinks, selectedIngredients) {
       ignoredIngredientIds: [],
       thresholdPercent: RECOMMENDATION_THRESHOLD_PERCENT,
       assumedBasicIngredients: ASSUMED_BASIC_INGREDIENTS,
+      rankingVersion: 1,
     },
   };
 }
@@ -171,11 +172,20 @@ export async function loadIngredientOptions(drinks) {
       const items = Array.isArray(payload?.items) ? payload.items : [];
       const ingredients = items
         .filter((ingredient) => !isAssumedBasicIngredient(ingredient.name))
-        .map((ingredient) => ({
-          id: ingredient.id,
-          name: ingredient.name,
-          normalizedName: normalizeIngredientName(ingredient.name),
-        }));
+        .map((ingredient) => {
+          const aliases = Array.isArray(ingredient.aliases)
+            ? ingredient.aliases.map((alias) => alias.name)
+            : [];
+
+          return {
+            id: ingredient.id,
+            name: ingredient.name,
+            aliases,
+            normalizedName: [ingredient.name, ...aliases]
+              .map(normalizeIngredientName)
+              .join('|'),
+          };
+        });
 
       if (ingredients.length > 0) {
         return {

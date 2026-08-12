@@ -1,88 +1,67 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-import FavoritesScreen from './FavoritesScreen';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ExploreScreen from './ExploreScreen';
+import FavoritesScreen from './FavoritesScreen';
 import HomeScreen from './HomeScreen';
 import ProfileScreen from './ProfileScreen';
-import AdminScreen from './AdminScreen';
-import { useAuth } from '../contexts/AuthContext';
+import WorkbenchScreen from './WorkbenchScreen';
 import { colors } from '../theme/colors';
 
-const BASE_TABS = [
-  { key: 'home', label: 'Home', icon: 'wine-outline' },
-  { key: 'favorites', label: 'Favoritos', icon: 'star-outline' },
-  { key: 'explore', label: 'Explorar', icon: 'search-outline' },
-  { key: 'profile', label: 'Perfil', icon: 'person-outline' },
-];
+const Tab = createBottomTabNavigator();
 
-export default function MainTabsScreen({ navigation }) {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('home');
-  const insets = useSafeAreaInsets();
-  const tabs = useMemo(
-    () =>
-      user?.role === 'ADMIN'
-        ? [
-            ...BASE_TABS.slice(0, 3),
-            { key: 'admin', label: 'Admin', icon: 'construct-outline' },
-            BASE_TABS[3],
-          ]
-        : BASE_TABS,
-    [user?.role],
-  );
+const TAB_ICONS = {
+  Home: ['wine-outline', 'wine'],
+  Favorites: ['star-outline', 'star'],
+  Explore: ['search-outline', 'search'],
+  Workbench: ['flask-outline', 'flask'],
+  Profile: ['person-outline', 'person'],
+};
 
-  const activeScreen = useMemo(() => {
-    switch (activeTab) {
-      case 'favorites':
-        return <FavoritesScreen navigation={navigation} />;
-      case 'explore':
-        return <ExploreScreen navigation={navigation} />;
-      case 'profile':
-        return <ProfileScreen navigation={navigation} />;
-      case 'admin':
-        return <AdminScreen />;
-      case 'home':
-      default:
-        return <HomeScreen navigation={navigation} />;
-    }
-  }, [activeTab, navigation]);
+const LABELS = {
+  Home: 'Início',
+  Favorites: 'Favoritos',
+  Explore: 'Explorar',
+  Workbench: 'Bancada',
+  Profile: 'Perfil',
+};
 
+export default function MainTabsScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <View style={styles.content}>{activeScreen}</View>
-
-      <View style={[styles.tabBar, { paddingBottom: 18 + insets.bottom }]}>
-        {tabs.map((tab) => {
-          const active = tab.key === activeTab;
-
-          return (
-            <Pressable
-              accessibilityLabel={tab.label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={styles.tabButton}
-            >
-              <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
+      <Tab.Navigator
+        initialRouteName="Home"
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarActiveTintColor: colors.white,
+          tabBarInactiveTintColor: colors.textFaint,
+          tabBarHideOnKeyboard: true,
+          tabBarLabel: LABELS[route.name],
+          tabBarIcon: ({ color, focused }) => {
+            const icons = TAB_ICONS[route.name];
+            return (
+              <View style={[styles.icon, focused && styles.iconActive]}>
                 <Ionicons
-                  name={tab.icon}
-                  size={20}
-                  color={active ? colors.white : colors.textMuted}
+                  color={color}
+                  name={icons[focused ? 1 : 0]}
+                  size={21}
                 />
               </View>
-              <Text style={[styles.label, active && styles.labelActive]}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
+            );
+          },
+          tabBarItemStyle: styles.tabItem,
+          tabBarLabelStyle: styles.label,
+          tabBarStyle: styles.tabBar,
         })}
-      </View>
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Explore" component={ExploreScreen} />
+        <Tab.Screen name="Workbench" component={WorkbenchScreen} />
+        <Tab.Screen name="Favorites" component={FavoritesScreen} />
+        <Tab.Screen name="Profile" component={ProfileScreen} />
+      </Tab.Navigator>
     </SafeAreaView>
   );
 }
@@ -92,49 +71,31 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  content: {
-    flex: 1,
-  },
   tabBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 18,
+    height: 78,
+    paddingTop: 9,
+    paddingBottom: 10,
     backgroundColor: colors.backgroundElevated,
-    borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  tabButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minWidth: 60,
-  },
-  iconWrap: {
-    width: 42,
-    height: 42,
+  tabItem: {
+    marginHorizontal: 2,
     borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  iconWrapActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   icon: {
-    color: colors.textMuted,
+    width: 42,
+    height: 32,
+    borderRadius: 13,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconActive: {
+    backgroundColor: colors.primary,
   },
   label: {
-    color: colors.textFaint,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  labelActive: {
-    color: colors.text,
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

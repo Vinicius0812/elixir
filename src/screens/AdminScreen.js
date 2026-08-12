@@ -102,6 +102,8 @@ export default function AdminScreen() {
   const [editingId, setEditingId] = useState(null);
   const [categoryName, setCategoryName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [drinkMeta, setDrinkMeta] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -116,10 +118,11 @@ export default function AdminScreen() {
 
     try {
       const [drinkPayload, categoryPayload] = await Promise.all([
-        fetchAdminDrinks(accessToken),
+        fetchAdminDrinks(accessToken, { page: 1, limit: 20 }),
         fetchCategories(),
       ]);
       setDrinks(Array.isArray(drinkPayload.items) ? drinkPayload.items : []);
+      setDrinkMeta(drinkPayload.meta ?? null);
       setCategories(Array.isArray(categoryPayload) ? categoryPayload : []);
     } catch (loadError) {
       setError(loadError.message);
@@ -127,6 +130,37 @@ export default function AdminScreen() {
       setLoading(false);
     }
   }, [accessToken]);
+
+  const loadMoreDrinks = async () => {
+    if (
+      loadingMore ||
+      !drinkMeta ||
+      drinkMeta.page >= drinkMeta.totalPages
+    ) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const payload = await fetchAdminDrinks(accessToken, {
+        page: drinkMeta.page + 1,
+        limit: drinkMeta.limit,
+      });
+      setDrinks((current) => {
+        const knownIds = new Set(current.map((drink) => drink.id));
+        return [
+          ...current,
+          ...payload.items.filter((drink) => !knownIds.has(drink.id)),
+        ];
+      });
+      setDrinkMeta(payload.meta);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -482,6 +516,20 @@ export default function AdminScreen() {
           </View>
         ))
       )}
+      {drinkMeta?.page < drinkMeta?.totalPages ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={loadingMore}
+          onPress={loadMoreDrinks}
+          style={[styles.loadMoreButton, loadingMore && styles.buttonDisabled]}
+        >
+          {loadingMore ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : (
+            <Text style={styles.loadMoreText}>Carregar mais receitas</Text>
+          )}
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -495,6 +543,20 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
     gap: 16,
+  },
+  loadMoreButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  loadMoreText: {
+    color: colors.accentSoft,
+    fontSize: 14,
+    fontWeight: '700',
   },
   hero: {
     padding: 22,

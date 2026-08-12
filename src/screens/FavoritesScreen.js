@@ -11,7 +11,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
 
 export default function FavoritesScreen({ navigation }) {
-  const { favorites, favoritesLoading, isFavorite } = useAuth();
+  const {
+    favorites,
+    favoritesLoading,
+    favoritesLoadingMore,
+    isFavorite,
+    loadMoreFavorites,
+  } = useAuth();
 
   const handlePressDrink = (drink) => {
     navigation.navigate('DrinkDetail', { drink });
@@ -32,6 +38,8 @@ export default function FavoritesScreen({ navigation }) {
         data={favorites}
         keyExtractor={(item) => item.idDrink}
         contentContainerStyle={styles.listContent}
+        onEndReached={loadMoreFavorites}
+        onEndReachedThreshold={0.35}
         renderItem={({ item }) => (
           <DrinkCard
             name={item.strDrink}
@@ -61,6 +69,14 @@ export default function FavoritesScreen({ navigation }) {
               Abra uma receita e toque na estrela para montar sua própria lista.
             </Text>
           </View>
+        }
+        ListFooterComponent={
+          favoritesLoadingMore ? (
+            <ActivityIndicator
+              color={colors.accent}
+              style={styles.footerLoader}
+            />
+          ) : null
         }
       />
     </View>
@@ -132,5 +148,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 15,
     lineHeight: 22,
+  },
+  footerLoader: {
+    marginVertical: 20,
   },
 });

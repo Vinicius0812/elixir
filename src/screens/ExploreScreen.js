@@ -18,8 +18,9 @@ const FILTERS = [
 ];
 
 export default function ExploreScreen({ navigation }) {
-  const { drinks, isFavorite } = useAuth();
+  const { drinks, isFavorite, loadMoreCatalog, catalogLoadingMore } = useAuth();
   const [activeFilter, setActiveFilter] = useState('all');
+  const [activeCategory, setActiveCategory] = useState(null);
 
   const categories = useMemo(() => {
     const names = drinks
@@ -31,17 +32,22 @@ export default function ExploreScreen({ navigation }) {
 
   const featuredCategories = categories.slice(0, 6);
 
-  const filteredDrinks = useMemo(() => {
-    if (activeFilter === 'alcoholic') {
-      return drinks.filter((drink) => drink.strAlcoholic === 'Alcoholic');
-    }
+  const filteredDrinks = useMemo(
+    () =>
+      drinks.filter((drink) => {
+        const matchesAlcohol =
+          activeFilter === 'all' ||
+          (activeFilter === 'alcoholic' &&
+            drink.strAlcoholic === 'Alcoholic') ||
+          (activeFilter === 'non-alcoholic' &&
+            drink.strAlcoholic !== 'Alcoholic');
+        const matchesCategory =
+          !activeCategory || drink.strCategory === activeCategory;
 
-    if (activeFilter === 'non-alcoholic') {
-      return drinks.filter((drink) => drink.strAlcoholic !== 'Alcoholic');
-    }
-
-    return drinks;
-  }, [activeFilter, drinks]);
+        return matchesAlcohol && matchesCategory;
+      }),
+    [activeCategory, activeFilter, drinks],
+  );
 
   const handlePressDrink = (drink) => {
     navigation.navigate('DrinkDetail', { drink });
@@ -53,6 +59,8 @@ export default function ExploreScreen({ navigation }) {
         data={filteredDrinks}
         keyExtractor={(item) => item.idDrink}
         contentContainerStyle={styles.listContent}
+        onEndReached={loadMoreCatalog}
+        onEndReachedThreshold={0.35}
         renderItem={({ item }) => (
           <DrinkCard
             name={item.strDrink}
@@ -107,13 +115,36 @@ export default function ExploreScreen({ navigation }) {
               </View>
               <View style={styles.categoryGrid}>
                 {featuredCategories.map((category) => (
-                  <View key={category} style={styles.categoryPill}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activeCategory === category }}
+                    key={category}
+                    onPress={() =>
+                      setActiveCategory((current) =>
+                        current === category ? null : category,
+                      )
+                    }
+                    style={[
+                      styles.categoryPill,
+                      activeCategory === category && styles.categoryPillActive,
+                    ]}
+                  >
                     <Text style={styles.categoryPillText}>{category}</Text>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             </View>
           </>
+        }
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>
+            Nenhum drink corresponde aos filtros selecionados.
+          </Text>
+        }
+        ListFooterComponent={
+          catalogLoadingMore ? (
+            <Text style={styles.loadingMore}>Carregando mais drinks...</Text>
+          ) : null
         }
       />
     </View>
@@ -218,10 +249,28 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 16,
     backgroundColor: colors.surfaceSoft,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  categoryPillActive: {
+    borderColor: colors.accent,
+    backgroundColor: colors.primaryDeep,
   },
   categoryPillText: {
     color: colors.text,
     fontSize: 13,
     fontWeight: '600',
+  },
+  emptyText: {
+    margin: 24,
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  loadingMore: {
+    marginVertical: 20,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
 });

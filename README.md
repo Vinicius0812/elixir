@@ -1,128 +1,79 @@
-<div align="center">
-	<h1>Elixir</h1>
-	<strong>Biblioteca Digital de Coquetelaria</strong>
-</div>
+# Elixir
 
----
+Aplicativo Expo/React Native para descobrir, recomendar e preparar drinks a partir dos ingredientes disponíveis.
 
-## Como rodar o aplicativo
+## Recursos
 
-Para testar o Elixir no celular ou emulador Android/iOS:
+- catálogo paginado com busca, categorias e filtros alcoólico/sem álcool;
+- recomendador v2 com ingredientes canônicos, aliases, substituições e itens opcionais;
+- “Minha bancada” persistente, com sincronização por conta;
+- lista de compras inteligente, incluindo quantos drinks uma compra libera;
+- modo grupo para combinar as bancadas de festas e encontros;
+- preparo guiado com passos, timers, avaliações, notas e histórico;
+- favoritos com atualização otimista, fila offline e cache de imagens;
+- cadastro, login, refresh token, logout, verificação de e-mail e recuperação de senha;
+- painel administrativo para categorias e receitas;
+- Bottom Tabs nativas, deep links e fallback local quando a API não responde.
 
-### Pré-requisitos
+## Executar
 
-- Node.js instalado
-- Expo Go no celular, se quiser testar em dispositivo físico
-- `elixir-api` rodando localmente, se quiser consumir dados reais
-
-### Instalação de dependências
+Requisitos: Node.js 22+ e Expo Go compatível com SDK 54.
 
 ```bash
-npm install
+npm ci
 ```
 
-### Configuração da API
-
-O projeto já pode usar um arquivo `.env` na raiz:
+Crie `.env` na raiz:
 
 ```env
-EXPO_PUBLIC_API_URL=http://localhost:3000
+EXPO_PUBLIC_API_URL=http://IP-DO-COMPUTADOR:3000
 ```
 
-Se estiver testando no celular com Expo Go, troque `localhost` pelo IP local da sua máquina.
-
-Depois reinicie o Expo com cache limpo:
+Em dispositivo físico, não use `localhost`: informe o IP da rede local ou o IP do Tailscale. Depois:
 
 ```bash
 npx expo start -c
 ```
 
-Se a variável não for definida ou a API estiver inacessível, use **Continuar sem conta**. O catálogo funciona com fallback local e os favoritos ficam salvos apenas no aparelho.
+Escaneie o QR Code no Expo Go. Sem API, o modo visitante mantém catálogo, bancada, compras, favoritos e histórico no aparelho.
 
-### Iniciar o projeto
+## Deep links de conta
 
-```bash
-npx expo start
-```
+- `elixir://app/verify-email?token=...`
+- `elixir://app/reset-password?token=...`
 
-### Conexão
+Em produção, configure o mesmo esquema no serviço que envia os e-mails.
 
-1. Abra o Expo Go no celular ou escolha Android/iOS no terminal.
-2. Escaneie o QR Code gerado pelo Expo.
-3. Mantenha celular e computador na mesma rede se estiver usando a API local.
-
----
-
-## Resumo do projeto
-
-O Elixir é um aplicativo React Native com foco em navegação de catálogo de drinks. A tela inicial tenta carregar o catálogo pela API e, se ela não estiver disponível, cai automaticamente para os dados mockados para manter a experiência utilizável.
-
----
-
-## Pilha tecnológica
-
-- React Native com Expo
-- React Navigation
-- JavaScript
-- API própria com fallback para mock local
-
----
-
-## Estrutura de arquivos
-
-```text
-elixir/
-|-- App.js
-|-- src/
-|   |-- assets/           # Imagens e ícones estáticos
-|   |-- components/       # Componentes reutilizáveis
-|   |-- contexts/         # Estado global de autenticação
-|   |-- data/             # Fallback local do catálogo
-|   |-- screens/          # Telas principais
-|   |-- services/         # Integração com a API
-|   `-- theme/            # Paleta e tokens visuais
-```
-
----
-
-## Funcionalidades atuais
-
-1. Navegação entre catálogo e detalhes do drink
-2. Busca em tempo real por nome
-3. Consumo da API quando `EXPO_PUBLIC_API_URL` está configurada
-4. Fallback automático para mock local quando a API falha, não existe ou está sem drinks publicados
-5. Login, cadastro e restauração de sessão com armazenamento seguro
-6. Área administrativa para contas com papel `ADMIN`
-7. Criação, edição, publicação e arquivamento de drinks
-8. Recomendação de receitas a partir dos ingredientes disponíveis
-
-## Recomendações por ingredientes
-
-Na Home, abra **O que posso preparar?**, selecione os ingredientes que estão
-disponíveis e toque em **Ver recomendações**. A seleção é temporária e não fica
-salva na conta ou no aparelho.
-
-As receitas são ordenadas pela cobertura dos ingredientes. Resultados com pelo
-menos 60% aparecem como recomendados; quando nenhum drink alcança esse limite,
-o aplicativo mostra até três opções em **Quase lá**. Água, gelo e açúcar são
-considerados automaticamente disponíveis.
-
-Com a API conectada, o ranking considera todos os drinks publicados. Se a API
-falhar, o aplicativo repete a mesma regra usando o catálogo local e informa que
-os resultados podem ser limitados.
-
-### Testes do aplicativo
+## Qualidade
 
 ```bash
-npm test
+npm run lint
+npm test -- --ci
+npx expo-doctor
+npx expo export --platform android
 ```
 
-## Administração do catálogo
+O workflow em `.github/workflows/ci.yml` executa essas verificações em pushes e pull requests para `main`.
 
-Depois que uma conta for promovida pela API, uma aba **Admin** aparece automaticamente no aplicativo. Nela é possível criar categorias, cadastrar ingredientes junto da receita, salvar rascunhos, publicar e arquivar drinks.
+## Segurança e armazenamento
 
-Os ingredientes são informados um por linha no formato:
+- access e refresh tokens ficam no `expo-secure-store`;
+- dados não sensíveis e filas offline ficam no AsyncStorage;
+- o app não contém credenciais do banco ou chaves privadas;
+- use HTTPS para a API fora do ambiente local;
+- PostCSS e UUID transitivos foram atualizados por overrides compatíveis com Expo 54;
+- o advisory restante é do `image-size` usado pelo Metro. Como ainda não há release que o npm considere corrigido, os parsers afetados (`heif`, `icns` e `jxl`) são explicitamente desabilitados em `metro.config.js`. Eles não são formatos aceitos pelo catálogo do app;
+- a CI bloqueia vulnerabilidades críticas e qualquer futura troca de SDK deve repetir Expo Doctor, testes e export nativo.
+
+## Estrutura
 
 ```text
-nome | quantidade | unidade
+App.js
+src/
+  components/   componentes reutilizáveis
+  contexts/     sessão e estado compartilhado
+  data/         catálogo de fallback
+  screens/      telas e fluxos
+  services/     API, cache e persistência offline
+  theme/        tokens visuais
 ```

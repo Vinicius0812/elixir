@@ -1,18 +1,25 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { colors } from '../theme/colors';
 
 const placeholderImage = require('../assets/placeholder.png');
 
-export default function RecommendationCard({ recommendation, onPress }) {
+export default function RecommendationCard({
+  recommendation,
+  onPress,
+  onAddMissing,
+  shoppingBusy = false,
+}) {
   const { drink, match } = recommendation;
-  const imageSource = drink.strDrinkThumb
-    ? { uri: drink.strDrinkThumb }
-    : placeholderImage;
+  const imageSource = drink.strDrinkThumb || placeholderImage;
   const missingNames = match.missingIngredients
     .map((ingredient) => ingredient.name)
     .join(', ');
+  const substitutions = (match.matchedIngredients ?? []).filter(
+    (ingredient) => ingredient.matchType === 'substitution',
+  );
 
   return (
     <Pressable
@@ -24,7 +31,13 @@ export default function RecommendationCard({ recommendation, onPress }) {
       android_ripple={{ color: colors.surfaceSoft }}
     >
       <View style={styles.topRow}>
-        <Image source={imageSource} style={styles.image} />
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          source={imageSource}
+          style={styles.image}
+          transition={180}
+        />
         <View style={styles.content}>
           <View style={styles.titleRow}>
             <Text numberOfLines={2} style={styles.name}>
@@ -50,13 +63,45 @@ export default function RecommendationCard({ recommendation, onPress }) {
       {match.isComplete ? (
         <View style={styles.completeRow}>
           <Ionicons name="checkmark-circle" size={17} color={colors.success} />
-          <Text style={styles.completeText}>Pronto para preparar</Text>
+          <Text style={styles.completeText}>
+            {substitutions.length > 0
+              ? `Pronto com ${substitutions.length} substituição(ões)`
+              : 'Pronto para preparar'}
+          </Text>
         </View>
       ) : (
         <Text style={styles.missingText} numberOfLines={2}>
           Falta: {missingNames}
         </Text>
       )}
+
+      {!match.isComplete && onAddMissing ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={shoppingBusy}
+          onPress={(event) => {
+            event.stopPropagation();
+            onAddMissing();
+          }}
+          style={styles.shoppingButton}
+        >
+          <Ionicons name="cart-outline" size={16} color={colors.accentSoft} />
+          <Text style={styles.shoppingButtonText}>
+            {shoppingBusy ? 'Adicionando...' : 'Adicionar faltantes à lista'}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {substitutions.map((ingredient) => (
+        <View key={ingredient.id} style={styles.substitutionRow}>
+          <Ionicons name="swap-horizontal" size={16} color={colors.accent} />
+          <Text style={styles.substitutionText}>
+            Use {ingredient.substitutedWith.name} no lugar de {ingredient.name}
+            {' '}
+            ({ingredient.substitutedWith.compatibilityPercent}%)
+          </Text>
+        </View>
+      ))}
     </Pressable>
   );
 }
@@ -132,6 +177,37 @@ const styles = StyleSheet.create({
   completeText: {
     color: colors.success,
     fontSize: 13,
+    fontWeight: '700',
+  },
+  substitutionRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceSoft,
+  },
+  substitutionText: {
+    flex: 1,
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  shoppingButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    minHeight: 42,
+    marginTop: 12,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  shoppingButtonText: {
+    color: colors.accentSoft,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

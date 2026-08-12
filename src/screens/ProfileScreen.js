@@ -1,10 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
 
-export default function ProfileScreen() {
-  const { user, favorites, signOut } = useAuth();
+export default function ProfileScreen({ navigation }) {
+  const { user, favorites, resendVerificationEmail, signOut } = useAuth();
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState('');
+
+  const handleResendVerification = async () => {
+    setVerificationBusy(true);
+    setVerificationMessage('');
+    try {
+      await resendVerificationEmail();
+      setVerificationMessage(
+        'Se o e-mail ainda precisar de confirmação, um novo link será enviado.',
+      );
+    } catch (error) {
+      setVerificationMessage(error.message);
+    } finally {
+      setVerificationBusy(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -35,6 +52,14 @@ export default function ProfileScreen() {
                 : 'Conta sincronizada'}
           </Text>
         </View>
+        {!user?.isGuest ? (
+          <View style={styles.statRow}>
+            <Text style={styles.statLabel}>E-mail</Text>
+            <Text style={styles.statValue}>
+              {user?.emailVerified ? 'Verificado' : 'Pendente'}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.card}>
@@ -44,6 +69,44 @@ export default function ProfileScreen() {
             ? 'No modo visitante, seus favoritos ficam salvos somente neste aparelho.'
             : 'Sua conta mantém a sessão protegida e pode sincronizar favoritos quando o catálogo remoto estiver disponível.'}
         </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('PreparationHistory')}
+          style={styles.historyButton}
+        >
+          <Text style={styles.historyButtonText}>Ver histórico de preparos</Text>
+        </Pressable>
+
+        {user?.role === 'ADMIN' ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Admin')}
+            style={styles.adminButton}
+          >
+            <Text style={styles.adminButtonText}>Gerenciar catálogo</Text>
+          </Pressable>
+        ) : null}
+
+        {!user?.isGuest && !user?.emailVerified ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              disabled={verificationBusy}
+              onPress={handleResendVerification}
+              style={styles.verificationButton}
+            >
+              <Text style={styles.verificationButtonText}>
+                {verificationBusy ? 'Enviando...' : 'Reenviar confirmação'}
+              </Text>
+            </Pressable>
+            {verificationMessage ? (
+              <Text style={styles.verificationMessage}>
+                {verificationMessage}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
@@ -122,13 +185,16 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   statLabel: {
+    flex: 1,
     color: colors.textMuted,
     fontSize: 15,
   },
   statValue: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'right',
   },
   logoutButton: {
     alignItems: 'center',
@@ -136,6 +202,56 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 16,
     backgroundColor: colors.primary,
+  },
+  verificationButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    marginBottom: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  historyButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    marginBottom: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSoft,
+  },
+  historyButtonText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  adminButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    marginBottom: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.primaryDeep,
+  },
+  adminButtonText: {
+    color: colors.accentSoft,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  verificationButtonText: {
+    color: colors.accentSoft,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  verificationMessage: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 14,
   },
   logoutButtonText: {
     color: colors.white,

@@ -19,9 +19,10 @@ export default function HomeScreen({ navigation }) {
     user,
     drinks,
     catalogLoading,
+    catalogLoadingMore,
     catalogStatus,
-    catalogSource,
     isFavorite,
+    loadMoreCatalog,
   } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -63,6 +64,8 @@ export default function HomeScreen({ navigation }) {
           />
         )}
         keyExtractor={(item) => item.idDrink}
+        onEndReached={loadMoreCatalog}
+        onEndReachedThreshold={0.35}
         ListHeaderComponent={
           <>
             <View style={styles.hero}>
@@ -136,14 +139,12 @@ export default function HomeScreen({ navigation }) {
                     style={styles.clearButton}
                     hitSlop={10}
                   >
-                    <Text style={styles.clearButtonText}>X</Text>
+                    <Ionicons name="close" size={18} color={colors.textMuted} />
                   </Pressable>
                 ) : null}
               </View>
               <Text style={styles.searchHint}>
                 {filteredDrinks.length} drinks na carta
-                {/*  • fonte{' '}
-                {catalogSource.toUpperCase()} */}
               </Text>
             </View>
           </>
@@ -151,6 +152,14 @@ export default function HomeScreen({ navigation }) {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <Text style={styles.emptyText}>Nenhum drink encontrado.</Text>
+        }
+        ListFooterComponent={
+          catalogLoadingMore ? (
+            <ActivityIndicator
+              color={colors.accent}
+              style={styles.footerLoader}
+            />
+          ) : null
         }
       />
     </View>
@@ -322,12 +331,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  clearButtonText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
   searchHint: {
     color: colors.textFaint,
     fontSize: 12,
@@ -339,5 +342,8 @@ const styles = StyleSheet.create({
     marginTop: 50,
     fontSize: 16,
     color: colors.textMuted,
+  },
+  footerLoader: {
+    marginVertical: 20,
   },
 });

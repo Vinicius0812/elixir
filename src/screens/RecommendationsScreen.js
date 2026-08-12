@@ -19,9 +19,18 @@ import {
   normalizeIngredientName,
 } from '../services/recommendationsApi';
 import { colors } from '../theme/colors';
+import {
+  addShoppingListItems,
+  fetchPantry,
+  loadLocalPantry,
+  loadLocalShoppingList,
+  replacePantry,
+  saveLocalPantry,
+  saveLocalShoppingList,
+} from '../services/pantryApi';
 
 export default function RecommendationsScreen({ navigation }) {
-  const { drinks } = useAuth();
+  const { accessToken, drinks, user } = useAuth();
   const [ingredients, setIngredients] = useState([]);
   const [ingredientSource, setIngredientSource] = useState('local');
   const [sourceMessage, setSourceMessage] = useState('');
@@ -31,12 +40,15 @@ export default function RecommendationsScreen({ navigation }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [results, setResults] = useState(null);
+  const [pantryHydrated, setPantryHydrated] = useState(false);
+  const [shoppingBusyDrinkId, setShoppingBusyDrinkId] = useState(null);
 
   useEffect(() => {
     let active = true;
 
     const load = async () => {
       setLoading(true);
+      setPantryHydrated(false);
       setErrorMessage('');
 
       try {
@@ -49,6 +61,24 @@ export default function RecommendationsScreen({ navigation }) {
         setIngredients(payload.items);
         setIngredientSource(payload.source);
         setSourceMessage(payload.statusMessage);
+
+        let savedIngredients = await loadLocalPantry(user.id);
+        if (!user.isGuest && accessToken && payload.source === 'api') {
+          try {
+            const remotePantry = await fetchPantry(accessToken);
+            savedIngredients = remotePantry.items ?? [];
+          } catch (_error) {
+            // A bancada local continua disponível durante falhas de rede.
+          }
+        }
+
+        const savedIds = new Set(
+          savedIngredients.map((ingredient) => ingredient.id),
+        );
+        setSelectedIngredients(
+          payload.items.filter((ingredient) => savedIds.has(ingredient.id)),
+        );
+        setPantryHydrated(true);
       } catch (error) {
         if (active) {
           setErrorMessage(
@@ -67,7 +97,37 @@ export default function RecommendationsScreen({ navigation }) {
     return () => {
       active = false;
     };
-  }, [drinks]);
+  }, [accessToken, drinks, user]);
+
+  useEffect(() => {
+    if (!pantryHydrated || !user) {
+      return undefined;
+    }
+
+    const timeoutId = setTimeout(async () => {
+      await saveLocalPantry(user.id, selectedIngredients);
+      if (!user.isGuest && accessToken && ingredientSource === 'api') {
+        try {
+          await replacePantry(
+            accessToken,
+            selectedIngredients.map((ingredient) => ingredient.id),
+          );
+        } catch (_error) {
+          setSourceMessage(
+            'Bancada salva neste aparelho; a sincronização será tentada novamente.',
+          );
+        }
+      }
+    }, 450);
+
+    return () => clearTimeout(timeoutId);
+  }, [
+    accessToken,
+    ingredientSource,
+    pantryHydrated,
+    selectedIngredients,
+    user,
+  ]);
 
   const selectedIds = useMemo(
     () => new Set(selectedIngredients.map((ingredient) => ingredient.id)),
@@ -118,6 +178,47 @@ export default function RecommendationsScreen({ navigation }) {
 
   const openDrink = (drink) => {
     navigation.navigate('DrinkDetail', { drink });
+  };
+
+  const addMissingToShoppingList = async (recommendation) => {
+    const missing = recommendation.match.missingIngredients ?? [];
+    if (missing.length === 0) {
+      return;
+    }
+
+    setShoppingBusyDrinkId(recommendation.drink.idDrink);
+    try {
+      let nextItems;
+      if (!user.isGuest && accessToken && ingredientSource === 'api') {
+        const payload = await addShoppingListItems(
+          accessToken,
+          missing.map((ingredient) => ingredient.id),
+        );
+        nextItems = payload.items ?? [];
+      } else {
+        const current = await loadLocalShoppingList(user.id);
+        const knownIds = new Set(
+          current.map((item) => item.ingredient?.id),
+        );
+        nextItems = [
+          ...current,
+          ...missing
+            .filter((ingredient) => !knownIds.has(ingredient.id))
+            .map((ingredient) => ({
+              id: `local:${ingredient.id}`,
+              checked: false,
+              ingredient,
+            })),
+        ];
+      }
+
+      await saveLocalShoppingList(user.id, nextItems);
+      setSourceMessage('Ingredientes adicionados à lista de compras.');
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setShoppingBusyDrinkId(null);
+    }
   };
 
   if (loading) {
@@ -175,6 +276,10 @@ export default function RecommendationsScreen({ navigation }) {
               key={recommendation.drink.idDrink}
               recommendation={recommendation}
               onPress={() => openDrink(recommendation.drink)}
+              onAddMissing={() => addMissingToShoppingList(recommendation)}
+              shoppingBusy={
+                shoppingBusyDrinkId === recommendation.drink.idDrink
+              }
             />
           ),
         )}
@@ -217,6 +322,30 @@ export default function RecommendationsScreen({ navigation }) {
                 <Text style={styles.basicNoticeText}>
                   {ASSUMED_BASIC_INGREDIENTS.join(', ')} já são considerados.
                 </Text>
+              </View>
+              <View style={styles.hubActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => navigation.navigate('ShoppingList')}
+                  style={styles.hubButton}
+                >
+                  <Ionicons name="cart-outline" size={18} color={colors.accent} />
+                  <Text style={styles.hubButtonText}>Lista de compras</Text>
+                </Pressable>
+                {!user.isGuest ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => navigation.navigate('Groups')}
+                    style={styles.hubButton}
+                  >
+                    <Ionicons
+                      name="people-outline"
+                      size={18}
+                      color={colors.accent}
+                    />
+                    <Text style={styles.hubButtonText}>Modo grupo</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
 
@@ -409,6 +538,28 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 13,
     lineHeight: 18,
+  },
+  hubActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 9,
+    marginTop: 12,
+  },
+  hubButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  hubButtonText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '700',
   },
   sourceMessage: {
     marginBottom: 14,

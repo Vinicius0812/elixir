@@ -192,6 +192,16 @@ export default function AuthScreen({ navigation, mode = 'login' }) {
             <Text style={styles.switchButtonText}>{config.switchLabel}</Text>
           </Pressable>
 
+          {mode === 'login' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('ForgotPassword')}
+              style={styles.forgotButton}
+            >
+              <Text style={styles.forgotButtonText}>Esqueci minha senha</Text>
+            </Pressable>
+          ) : null}
+
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
             <Text style={styles.dividerText}>ou</Text>
@@ -338,6 +348,15 @@ const styles = StyleSheet.create({
   },
   switchButtonText: {
     color: colors.accentSoft,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  forgotButton: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  forgotButtonText: {
+    color: colors.textMuted,
     fontSize: 14,
     fontWeight: '600',
   },

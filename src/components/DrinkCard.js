@@ -1,12 +1,13 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { colors } from '../theme/colors';
 
 const placeholderImage = require('../assets/placeholder.png');
 
 export default function DrinkCard({ name, imageUrl, onPress, isFavorite }) {
-  const imageSource = imageUrl ? { uri: imageUrl } : placeholderImage;
+  const imageSource = imageUrl || placeholderImage;
 
   return (
     <Pressable
@@ -17,7 +18,13 @@ export default function DrinkCard({ name, imageUrl, onPress, isFavorite }) {
       android_ripple={{ color: colors.surfaceSoft }}
     >
       <View style={styles.mainButton}>
-        <Image source={imageSource} style={styles.image} />
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          source={imageSource}
+          style={styles.image}
+          transition={180}
+        />
         <View style={styles.content}>
           <View style={styles.metaRow}>
             <Text style={styles.eyebrow}>Coleção da noite</Text>
@@ -32,7 +39,14 @@ export default function DrinkCard({ name, imageUrl, onPress, isFavorite }) {
           </View>
           <Text style={styles.name}>{name}</Text>
         </View>
-        <Text style={styles.chevron}>{'>'}</Text>
+        <Ionicons
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          name="chevron-forward"
+          size={22}
+          color={colors.primary}
+          style={styles.chevron}
+        />
       </View>
     </Pressable>
   );
@@ -94,9 +108,6 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   chevron: {
-    fontSize: 24,
-    color: colors.primary,
     marginLeft: 12,
-    marginTop: -2,
   },
 });

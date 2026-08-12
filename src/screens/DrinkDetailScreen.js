@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,10 +8,13 @@ import {
   Text,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
 
-export default function DrinkDetailScreen({ route }) {
+const placeholderImage = require('../assets/placeholder.png');
+
+export default function DrinkDetailScreen({ navigation, route }) {
   const { drink } = route.params;
   const {
     isFavorite,
@@ -49,7 +51,13 @@ export default function DrinkDetailScreen({ route }) {
       contentContainerStyle={styles.contentContainer}
     >
       <View style={styles.hero}>
-        <Image source={{ uri: drink.strDrinkThumb }} style={styles.image} />
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          source={drink.strDrinkThumb || placeholderImage}
+          style={styles.image}
+          transition={220}
+        />
         <View style={styles.heroOverlay} />
       </View>
 
@@ -113,6 +121,15 @@ export default function DrinkDetailScreen({ route }) {
           <Text style={styles.sectionTitle}>Modo de preparo</Text>
           <Text style={styles.instructions}>{drink.strInstructions}</Text>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('GuidedPreparation', { drink })}
+          style={styles.preparationButton}
+        >
+          <Ionicons name="play-circle" size={22} color={colors.white} />
+          <Text style={styles.preparationButtonText}>Iniciar preparo guiado</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -230,5 +247,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 26,
     color: colors.text,
+  },
+  preparationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    minHeight: 56,
+    borderRadius: 17,
+    backgroundColor: colors.primary,
+  },
+  preparationButtonText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '800',
   },
 });
