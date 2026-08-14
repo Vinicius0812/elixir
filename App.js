@@ -14,6 +14,7 @@ import RecommendationsScreen from './src/screens/RecommendationsScreen';
 import VerifyEmailScreen from './src/screens/VerifyEmailScreen';
 import ShoppingListScreen from './src/screens/ShoppingListScreen';
 import GroupsScreen from './src/screens/GroupsScreen';
+import CreateGroupScreen from './src/screens/CreateGroupScreen';
 import GroupRecommendationsScreen from './src/screens/GroupRecommendationsScreen';
 import GuidedPreparationScreen from './src/screens/GuidedPreparationScreen';
 import PreparationHistoryScreen from './src/screens/PreparationHistoryScreen';
@@ -90,6 +91,7 @@ const linking = {
       PreparationHistory: 'historico',
       Admin: 'administracao',
       Groups: 'grupos',
+      CreateGroup: 'grupos/novo',
       GroupRecommendations: 'grupos/recomendacoes',
     },
   },
@@ -696,6 +698,11 @@ export default function App() {
                     name="Groups"
                     component={GroupsScreen}
                     options={{ title: 'Modo grupo' }}
+                  />
+                  <Stack.Screen
+                    name="CreateGroup"
+                    component={CreateGroupScreen}
+                    options={{ title: 'Criar grupo' }}
                   />
                   <Stack.Screen
                     name="GroupRecommendations"

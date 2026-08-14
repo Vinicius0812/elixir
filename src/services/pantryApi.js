@@ -100,10 +100,10 @@ export function fetchGroups(token) {
   return request('/groups', token);
 }
 
-export function createGroup(token, name) {
+export function createGroup(token, payload) {
   return request('/groups', token, {
     method: 'POST',
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(payload),
   });
 }
 

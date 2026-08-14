@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -9,20 +9,22 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
-import { createGroup, fetchGroups, joinGroup } from '../services/pantryApi';
+import { fetchGroups, joinGroup } from '../services/pantryApi';
+import { formatEventDateTime } from '../utils/groupEvent';
 import { colors } from '../theme/colors';
 
 export default function GroupsScreen({ navigation }) {
   const { accessToken } = useAuth();
   const [groups, setGroups] = useState([]);
-  const [name, setName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const payload = await fetchGroups(accessToken);
       setGroups(payload.items ?? []);
@@ -33,33 +35,17 @@ export default function GroupsScreen({ navigation }) {
     }
   }, [accessToken]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const handleCreate = async () => {
-    if (name.trim().length < 2) {
-      return;
-    }
-    setBusy(true);
-    setMessage('');
-    try {
-      const group = await createGroup(accessToken, name.trim());
-      setName('');
-      setMessage(`Grupo criado. Convite: ${group.inviteCode}`);
-      await load();
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const handleJoin = async () => {
     if (inviteCode.trim().length !== 8) {
       return;
     }
-    setBusy(true);
+    setJoining(true);
     setMessage('');
     try {
       await joinGroup(accessToken, inviteCode.trim().toUpperCase());
@@ -69,16 +55,18 @@ export default function GroupsScreen({ navigation }) {
     } catch (error) {
       setMessage(error.message);
     } finally {
-      setBusy(false);
+      setJoining(false);
     }
   };
 
   return (
     <FlatList
+      contentContainerStyle={styles.content}
       data={groups}
       keyExtractor={(group) => group.id}
+      onRefresh={load}
+      refreshing={loading}
       style={styles.container}
-      contentContainerStyle={styles.content}
       ListHeaderComponent={
         <>
           <View style={styles.hero}>
@@ -90,28 +78,30 @@ export default function GroupsScreen({ navigation }) {
             </Text>
           </View>
 
-          <View style={styles.formCard}>
-            <Text style={styles.formTitle}>Criar grupo</Text>
-            <TextInput
-              accessibilityLabel="Nome do grupo"
-              onChangeText={setName}
-              placeholder="Ex.: Festa de sábado"
-              placeholderTextColor={colors.textFaint}
-              style={styles.input}
-              value={name}
-            />
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy || name.trim().length < 2}
-              onPress={handleCreate}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>Criar e gerar convite</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityLabel="Criar novo grupo"
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('CreateGroup')}
+            style={styles.createCard}
+          >
+            <View style={styles.createIcon}>
+              <Ionicons name="add" color={colors.white} size={24} />
+            </View>
+            <View style={styles.createContent}>
+              <Text style={styles.createTitle}>Criar um novo grupo</Text>
+              <Text style={styles.createDescription}>
+                Planeje data, horário, local e detalhes do encontro.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" color={colors.accent} size={20} />
+          </Pressable>
 
           <View style={styles.formCard}>
             <Text style={styles.formTitle}>Entrar com código</Text>
+            <Text style={styles.formDescription}>
+              Recebeu um convite? Digite o código para juntar sua bancada ao
+              evento.
+            </Text>
             <View style={styles.joinRow}>
               <TextInput
                 accessibilityLabel="Código do convite"
@@ -124,12 +114,13 @@ export default function GroupsScreen({ navigation }) {
                 value={inviteCode}
               />
               <Pressable
+                accessibilityLabel="Entrar no grupo"
                 accessibilityRole="button"
-                disabled={busy || inviteCode.trim().length !== 8}
+                disabled={joining || inviteCode.trim().length !== 8}
                 onPress={handleJoin}
                 style={styles.joinButton}
               >
-                {busy ? (
+                {joining ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
                   <Ionicons name="enter-outline" color={colors.white} size={20} />
@@ -138,18 +129,28 @@ export default function GroupsScreen({ navigation }) {
             </View>
           </View>
 
-          {message ? <Text style={styles.message}>{message}</Text> : null}
+          {message ? (
+            <Text accessibilityLiveRegion="polite" style={styles.message}>
+              {message}
+            </Text>
+          ) : null}
           <Text style={styles.sectionTitle}>Meus grupos</Text>
-          {loading ? <ActivityIndicator color={colors.accent} /> : null}
         </>
       }
       ListEmptyComponent={
         !loading ? (
-          <Text style={styles.empty}>Você ainda não participa de grupos.</Text>
+          <View style={styles.emptyCard}>
+            <Ionicons name="people-outline" color={colors.accent} size={28} />
+            <Text style={styles.emptyTitle}>Nenhum grupo por aqui</Text>
+            <Text style={styles.empty}>
+              Crie um evento ou entre com o código enviado por um amigo.
+            </Text>
+          </View>
         ) : null
       }
       renderItem={({ item }) => (
         <Pressable
+          accessibilityLabel={`Abrir grupo ${item.name}`}
           accessibilityRole="button"
           onPress={() =>
             navigation.navigate('GroupRecommendations', { group: item })
@@ -161,6 +162,28 @@ export default function GroupsScreen({ navigation }) {
           </View>
           <View style={styles.groupContent}>
             <Text style={styles.groupName}>{item.name}</Text>
+            <View style={styles.eventRow}>
+              <Ionicons
+                name="calendar-outline"
+                color={colors.accentSoft}
+                size={14}
+              />
+              <Text style={styles.eventText}>
+                {formatEventDateTime(item.eventAt)}
+              </Text>
+            </View>
+            {item.location ? (
+              <View style={styles.eventRow}>
+                <Ionicons
+                  name="location-outline"
+                  color={colors.textMuted}
+                  size={14}
+                />
+                <Text numberOfLines={1} style={styles.eventText}>
+                  {item.location}
+                </Text>
+              </View>
+            ) : null}
             <Text style={styles.groupMeta}>
               {item.memberCount} participante(s) · convite {item.inviteCode}
             </Text>
@@ -185,6 +208,32 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.accentSoft, fontSize: 12, textTransform: 'uppercase' },
   title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 8 },
   description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
+  createCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 17,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryDeep,
+  },
+  createIcon: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 15,
+    backgroundColor: colors.primary,
+  },
+  createContent: { flex: 1 },
+  createTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  createDescription: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 4,
+  },
   formCard: {
     padding: 16,
     borderRadius: 19,
@@ -192,7 +241,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  formTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 10 },
+  formTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  formDescription: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 11,
+    marginTop: 5,
+  },
   input: {
     minHeight: 50,
     paddingHorizontal: 14,
@@ -202,15 +258,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
     color: colors.text,
   },
-  primaryButton: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: { color: colors.white, fontWeight: '800' },
   joinRow: { flexDirection: 'row', gap: 10 },
   joinInput: { flex: 1 },
   joinButton: {
@@ -222,7 +269,16 @@ const styles = StyleSheet.create({
   },
   message: { color: colors.accentSoft, fontSize: 13, lineHeight: 19 },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 4 },
-  empty: { color: colors.textMuted, textAlign: 'center', padding: 20 },
+  emptyCard: {
+    alignItems: 'center',
+    padding: 24,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 9 },
+  empty: { color: colors.textMuted, textAlign: 'center', lineHeight: 19, marginTop: 5 },
   groupCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,5 +299,7 @@ const styles = StyleSheet.create({
   },
   groupContent: { flex: 1 },
   groupName: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  groupMeta: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
+  eventRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
+  eventText: { flex: 1, color: colors.textMuted, fontSize: 12 },
+  groupMeta: { color: colors.textFaint, fontSize: 11, marginTop: 6 },
 });

@@ -8,7 +8,7 @@ Aplicativo Expo/React Native para descobrir, recomendar e preparar drinks a part
 - recomendador v2 com ingredientes canônicos, aliases, substituições e itens opcionais;
 - “Minha bancada” persistente, com sincronização por conta;
 - lista de compras inteligente, incluindo quantos drinks uma compra libera;
-- modo grupo para combinar as bancadas de festas e encontros;
+- modo grupo para planejar data, horário, local e convidados, combinando as bancadas de festas e encontros;
 - preparo guiado com passos, timers, avaliações, notas e histórico;
 - favoritos com atualização otimista, fila offline e cache de imagens;
 - cadastro, login, refresh token, logout, verificação de e-mail e recuperação de senha;

@@ -6,9 +6,11 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import RecommendationCard from '../components/RecommendationCard';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchGroupRecommendations } from '../services/pantryApi';
+import { formatEventDateTime } from '../utils/groupEvent';
 import { colors } from '../theme/colors';
 
 export default function GroupRecommendationsScreen({ navigation, route }) {
@@ -52,6 +54,43 @@ export default function GroupRecommendationsScreen({ navigation, route }) {
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>Bancada do grupo</Text>
         <Text style={styles.title}>{group.name}</Text>
+        <View style={styles.eventDetails}>
+          <View style={styles.detailRow}>
+            <Ionicons
+              name="calendar-outline"
+              color={colors.accentSoft}
+              size={17}
+            />
+            <Text style={styles.detailText}>
+              {formatEventDateTime(group.eventAt)}
+            </Text>
+          </View>
+          {group.location ? (
+            <View style={styles.detailRow}>
+              <Ionicons
+                name="location-outline"
+                color={colors.accentSoft}
+                size={17}
+              />
+              <Text style={styles.detailText}>{group.location}</Text>
+            </View>
+          ) : null}
+          {group.expectedGuests ? (
+            <View style={styles.detailRow}>
+              <Ionicons
+                name="people-outline"
+                color={colors.accentSoft}
+                size={17}
+              />
+              <Text style={styles.detailText}>
+                Cerca de {group.expectedGuests} convidados
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {group.description ? (
+          <Text style={styles.eventDescription}>{group.description}</Text>
+        ) : null}
         <Text style={styles.description}>
           {payload
             ? `${payload.meta.memberCount} participante(s) reuniram ${payload.meta.sharedIngredientCount} ingrediente(s).`
@@ -101,6 +140,18 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.accentSoft, fontSize: 12, textTransform: 'uppercase' },
   title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 8 },
   description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
+  eventDetails: { gap: 8, marginTop: 16 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  detailText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  eventDescription: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 14,
+    paddingTop: 13,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   invite: { color: colors.accent, fontWeight: '700', marginTop: 12 },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginBottom: 12 },
   empty: { color: colors.textMuted, lineHeight: 21, textAlign: 'center', padding: 24 },
