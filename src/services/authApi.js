@@ -1,24 +1,14 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { buildApiUrl, isApiConfigured } from './apiConfig';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 const SESSION_TOKEN_KEY = 'elixir.session.token';
 const SESSION_REFRESH_TOKEN_KEY = 'elixir.session.refresh-token';
 const SESSION_USER_KEY = 'elixir.session.user';
 const webSessionFallback = new Map();
 export const REGISTER_PASSWORD_RULE =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
-
-function getApiBaseUrl() {
-  if (!API_BASE_URL) {
-    throw new Error(
-      'Defina EXPO_PUBLIC_API_URL para habilitar login e cadastro no app.',
-    );
-  }
-
-  return API_BASE_URL.replace(/\/+$/, '');
-}
 
 function getWebSessionStorage() {
   try {
@@ -59,7 +49,7 @@ async function deleteSessionItem(key) {
 }
 
 async function request(path, options = {}) {
-  return requestJson(`${getApiBaseUrl()}${path}`, options);
+  return requestJson(buildApiUrl(path, 'habilitar login e cadastro no app'), options);
 }
 
 export async function registerAccount(payload) {
@@ -127,7 +117,7 @@ export async function fetchCurrentUser(token) {
 }
 
 export function isAuthApiConfigured() {
-  return Boolean(API_BASE_URL);
+  return isApiConfigured();
 }
 
 export function getAuthConfigurationMessage() {

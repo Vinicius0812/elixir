@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function ProfileScreen({ navigation }) {
   const { user, favorites, resendVerificationEmail, signOut } = useAuth();
@@ -70,14 +71,6 @@ export default function ProfileScreen({ navigation }) {
             : 'Sua conta mantém a sessão protegida e pode sincronizar favoritos quando o catálogo remoto estiver disponível.'}
         </Text>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('PreparationHistory')}
-          style={styles.historyButton}
-        >
-          <Text style={styles.historyButtonText}>Ver histórico de preparos</Text>
-        </Pressable>
-
         {user?.role === 'ADMIN' ? (
           <Pressable
             accessibilityRole="button"
@@ -123,57 +116,29 @@ export default function ProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   contentContainer: {
-    padding: 16,
-    gap: 16,
-    paddingBottom: 32,
+    ...layout.content,
+    gap: spacing.lg,
   },
-  hero: {
-    padding: 24,
-    borderRadius: 28,
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
   email: {
     color: colors.textMuted,
     fontSize: 15,
+    marginTop: spacing.xs,
   },
   card: {
-    padding: 20,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.card,
+    padding: spacing.lg,
   },
   cardTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.cardTitle,
     marginBottom: 14,
   },
   cardDescription: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.body,
     marginBottom: 18,
   },
   statRow: {
@@ -211,21 +176,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.accent,
-  },
-  historyButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    marginBottom: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceSoft,
-  },
-  historyButtonText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
   },
   adminButton: {
     alignItems: 'center',

@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { fetchGroupRecommendations } from '../services/pantryApi';
 import { formatEventDateTime } from '../utils/groupEvent';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function GroupRecommendationsScreen({ navigation, route }) {
   const { group } = route.params;
@@ -121,25 +122,18 @@ export default function GroupRecommendationsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32 },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.lg },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  hero: {
-    padding: 22,
-    marginBottom: 18,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundElevated,
-  },
-  eyebrow: { color: colors.accentSoft, fontSize: 12, textTransform: 'uppercase' },
-  title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 8 },
-  description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
   eventDetails: { gap: 8, marginTop: 16 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
@@ -153,6 +147,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   invite: { color: colors.accent, fontWeight: '700', marginTop: 12 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginBottom: 12 },
+  sectionTitle: typography.sectionTitle,
   empty: { color: colors.textMuted, lineHeight: 21, textAlign: 'center', padding: 24 },
 });

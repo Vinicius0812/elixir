@@ -15,6 +15,7 @@ import {
   saveLocalPreparationHistory,
 } from '../services/preparationsApi';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const placeholderImage = require('../assets/placeholder.png');
 
@@ -68,7 +69,7 @@ export default function PreparationHistoryScreen() {
       style={styles.container}
       contentContainerStyle={styles.content}
       ListHeaderComponent={
-        <>
+        <View style={styles.headerContent}>
           <View style={styles.hero}>
             <Text style={styles.eyebrow}>Diário de coquetelaria</Text>
             <Text style={styles.title}>Histórico de preparos</Text>
@@ -77,7 +78,7 @@ export default function PreparationHistoryScreen() {
             </Text>
           </View>
           {message ? <Text style={styles.message}>{message}</Text> : null}
-        </>
+        </View>
       }
       ListEmptyComponent={
         <Text style={styles.empty}>
@@ -118,16 +119,17 @@ export default function PreparationHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32, gap: 11 },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.sm },
+  headerContent: { gap: spacing.sm, marginBottom: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  hero: { padding: 22, marginBottom: 10, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundElevated },
-  eyebrow: { color: colors.accentSoft, fontSize: 12, textTransform: 'uppercase' },
-  title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 8 },
-  description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
-  message: { color: colors.textMuted, fontSize: 13 },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
+  message: typography.body,
   empty: { color: colors.textMuted, textAlign: 'center', padding: 26 },
-  item: { flexDirection: 'row', gap: 13, padding: 14, borderRadius: 19, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  item: { ...layout.card, flexDirection: 'row', gap: 13 },
   image: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.surfaceSoft },
   info: { flex: 1 },
   name: { color: colors.text, fontSize: 16, fontWeight: '700' },

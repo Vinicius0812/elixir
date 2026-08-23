@@ -1,23 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { buildApiUrl } from './apiConfig';
 import { mapApiDrinkToAppDrink } from './drinksApi';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 const FAVORITES_STORAGE_PREFIX = 'elixir.favorites.v2';
 const LEGACY_FAVORITES_STORAGE_PREFIX = 'elixir.favorites';
 const FAVORITES_QUEUE_PREFIX = 'elixir.favorites.queue';
 
-function getApiBaseUrl() {
-  if (!API_BASE_URL) {
-    throw new Error('Defina EXPO_PUBLIC_API_URL para usar favoritos no app.');
-  }
-
-  return API_BASE_URL.replace(/\/+$/, '');
-}
-
 async function request(path, token, options = {}) {
-  return requestJson(`${getApiBaseUrl()}${path}`, {
+  return requestJson(buildApiUrl(path, 'usar favoritos no app'), {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,

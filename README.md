@@ -12,7 +12,8 @@ Aplicativo Expo/React Native para descobrir, recomendar e preparar drinks a part
 - preparo guiado com passos, timers, avaliações, notas e histórico;
 - favoritos com atualização otimista, fila offline e cache de imagens;
 - cadastro, login, refresh token, logout, verificação de e-mail e recuperação de senha;
-- painel administrativo para categorias e receitas;
+- painel administrativo com diagnóstico da API, busca, filtros e cadastro guiado de receitas;
+- imagens de drinks por galeria, câmera ou URL, com upload protegido pelo backend;
 - Bottom Tabs nativas, deep links e fallback local quando a API não responde.
 
 ## Executar
@@ -31,11 +32,17 @@ EXPO_PUBLIC_API_URL=http://IP-DO-COMPUTADOR:3000
 
 Em dispositivo físico, não use `localhost`: informe o IP da rede local ou o IP do Tailscale. Depois:
 
+1. Inicie a API no repositório `elixir-api` com `npm run start:dev`;
+2. confirme que `http://IP-DO-COMPUTADOR:3000/health/ready` responde;
+3. inicie o aplicativo:
+
 ```bash
 npx expo start -c
 ```
 
-Escaneie o QR Code no Expo Go. Sem API, o modo visitante mantém catálogo, bancada, compras, favoritos e histórico no aparelho.
+Escaneie o QR Code no Expo Go. O painel administrativo exibe o endereço configurado e o estado da conexão. Sem API, o modo visitante mantém catálogo, bancada, compras, favoritos e histórico no aparelho.
+
+O upload usa o Supabase Storage somente pela API. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e, opcionalmente, `SUPABASE_STORAGE_BUCKET` no `.env` do backend. Nunca exponha a service role em variáveis `EXPO_PUBLIC_*`.
 
 ## Deep links de conta
 

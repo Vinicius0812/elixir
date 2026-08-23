@@ -88,6 +88,9 @@ describe('RecommendationsScreen', () => {
     const screen = render(<RecommendationsScreen navigation={navigation} />);
     const gin = await screen.findByLabelText('Gin');
 
+    expect(screen.queryByText('Lista de compras')).toBeNull();
+    expect(screen.queryByText('Modo grupo')).toBeNull();
+
     fireEvent.press(gin);
     expect(screen.getByText('1 selecionado(s)')).toBeTruthy();
     expect(screen.getByLabelText('Remover Gin')).toBeTruthy();
@@ -100,11 +103,25 @@ describe('RecommendationsScreen', () => {
     expect(screen.getByLabelText('Rum')).toBeTruthy();
   });
 
+  it('organizes ingredients in collapsible categories', async () => {
+    const screen = render(<RecommendationsScreen navigation={navigation} />);
+
+    expect(await screen.findByText('Destilados')).toBeTruthy();
+    expect(screen.getByText('2 itens')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Recolher categoria Destilados'));
+    expect(screen.queryByLabelText('Gin')).toBeNull();
+    expect(screen.queryByLabelText('Rum')).toBeNull();
+
+    fireEvent.changeText(screen.getByLabelText('Buscar ingrediente'), 'rum');
+    expect(screen.getByLabelText('Rum')).toBeTruthy();
+  });
+
   it('calculates recommendations and opens a drink detail', async () => {
     const screen = render(<RecommendationsScreen navigation={navigation} />);
 
     fireEvent.press(await screen.findByLabelText('Gin'));
-    fireEvent.press(screen.getByText('Ver recomendações'));
+    fireEvent.press(screen.getByLabelText('Ver recomendações'));
 
     await waitFor(() => {
       expect(loadDrinkRecommendations).toHaveBeenCalledWith(

@@ -1,14 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { buildApiUrl } from './apiConfig';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim()?.replace(/\/+$/, '');
 const HISTORY_PREFIX = 'elixir.preparation-history';
 
 function request(path, token, options = {}) {
-  if (!API_BASE_URL) {
-    throw new Error('Defina EXPO_PUBLIC_API_URL para sincronizar o histórico.');
-  }
-  return requestJson(`${API_BASE_URL}${path}`, {
+  return requestJson(buildApiUrl(path, 'sincronizar o histórico'), {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,

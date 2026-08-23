@@ -24,6 +24,13 @@ describe('groupEvent', () => {
     expect(new Date(result.eventAt).getDate()).toBe(20);
   });
 
+  it('accepts an event without scheduling details', () => {
+    expect(parseEventDateTime('', '')).toEqual({ eventAt: undefined });
+    expect(parseEventDateTime('20/12/2099', '')).toEqual({
+      error: 'Preencha data e horário juntos ou deixe ambos em branco.',
+    });
+  });
+
   it('rejects invalid and past dates', () => {
     expect(
       parseEventDateTime('31/02/2099', '19:30', new Date('2099-01-01')),

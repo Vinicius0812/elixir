@@ -1,7 +1,7 @@
+import { API_BASE_URL, buildApiUrl } from './apiConfig';
 import { mapApiDrinkToAppDrink } from './drinksApi';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim()?.replace(/\/+$/, '');
 const RECOMMENDATION_THRESHOLD_PERCENT = 60;
 const RECOMMENDATION_LIMIT = 20;
 const NEAR_MATCH_LIMIT = 3;
@@ -166,7 +166,7 @@ const mapApiRecommendation = (recommendation) => ({
 export async function loadIngredientOptions(drinks) {
   if (API_BASE_URL) {
     try {
-      const payload = await requestJson(`${API_BASE_URL}/ingredients`, {
+      const payload = await requestJson(buildApiUrl('/ingredients'), {
         timeoutMs: 4000,
       });
       const items = Array.isArray(payload?.items) ? payload.items : [];
@@ -214,7 +214,7 @@ export async function loadDrinkRecommendations({
 }) {
   if (API_BASE_URL && ingredientSource === 'api') {
     try {
-      const payload = await requestJson(`${API_BASE_URL}/recommendations`, {
+      const payload = await requestJson(buildApiUrl('/recommendations'), {
         method: 'POST',
         timeoutMs: 6000,
         body: JSON.stringify({

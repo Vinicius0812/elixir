@@ -1,17 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { buildApiUrl } from './apiConfig';
 import { mapApiDrinkToAppDrink } from './drinksApi';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim()?.replace(/\/+$/, '');
 const PANTRY_PREFIX = 'elixir.pantry';
 const SHOPPING_PREFIX = 'elixir.shopping';
 
 function request(path, token, options = {}) {
-  if (!API_BASE_URL) {
-    throw new Error('Defina EXPO_PUBLIC_API_URL para sincronizar sua bancada.');
-  }
-
-  return requestJson(`${API_BASE_URL}${path}`, {
+  return requestJson(buildApiUrl(path, 'sincronizar sua bancada'), {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,

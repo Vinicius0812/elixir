@@ -16,6 +16,7 @@ import {
   startPreparation,
 } from '../services/preparationsApi';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const TIMER_PRESETS = [30, 60, 120];
 
@@ -227,29 +228,22 @@ export default function GuidedPreparationScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32, gap: 16 },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.lg },
   progressRow: { flexDirection: 'row', gap: 6 },
   progressSegment: { flex: 1, height: 5, borderRadius: 99, backgroundColor: colors.surfaceSoft },
   progressSegmentActive: { backgroundColor: colors.primary },
   stepCard: {
+    ...layout.hero,
     minHeight: 250,
     justifyContent: 'center',
-    padding: 24,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundElevated,
   },
-  eyebrow: { color: colors.accentSoft, fontSize: 12, textTransform: 'uppercase' },
-  title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 10 },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
   stepText: { color: colors.text, fontSize: 20, lineHeight: 30, marginTop: 22 },
   timerCard: {
-    padding: 18,
-    borderRadius: 21,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...layout.card,
+    padding: spacing.lg,
   },
   timerHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   timerTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
@@ -277,13 +271,10 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   ratingCard: {
-    padding: 20,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...layout.card,
+    padding: spacing.lg,
   },
-  ratingTitle: { color: colors.text, fontSize: 19, fontWeight: '800' },
+  ratingTitle: typography.sectionTitle,
   stars: { flexDirection: 'row', gap: 8, marginVertical: 16 },
   notes: {
     minHeight: 100,

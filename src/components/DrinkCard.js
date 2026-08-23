@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const placeholderImage = require('../assets/placeholder.png');
 
@@ -54,13 +55,9 @@ export default function DrinkCard({ name, imageUrl, onPress, isFavorite }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: 16,
-    marginVertical: 8,
-    marginHorizontal: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.card,
+    marginBottom: spacing.sm,
+    marginHorizontal: spacing.md,
     shadowColor: colors.shadow,
     shadowOffset: {
       width: 0,
@@ -94,8 +91,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   eyebrow: {
+    ...typography.caption,
     color: colors.accentSoft,
-    fontSize: 11,
     textTransform: 'uppercase',
     letterSpacing: 1.1,
   },
@@ -103,9 +100,7 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
   name: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
+    ...typography.cardTitle,
   },
   chevron: {
     marginLeft: 12,

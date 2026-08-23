@@ -19,6 +19,7 @@ import GroupRecommendationsScreen from './src/screens/GroupRecommendationsScreen
 import GuidedPreparationScreen from './src/screens/GuidedPreparationScreen';
 import PreparationHistoryScreen from './src/screens/PreparationHistoryScreen';
 import AdminScreen from './src/screens/AdminScreen';
+import AdminDrinkFormScreen from './src/screens/AdminDrinkFormScreen';
 import {
   clearSession,
   fetchCurrentUser,
@@ -90,6 +91,7 @@ const linking = {
       GuidedPreparation: 'preparo-guiado',
       PreparationHistory: 'historico',
       Admin: 'administracao',
+      AdminDrinkForm: 'administracao/drink',
       Groups: 'grupos',
       CreateGroup: 'grupos/novo',
       GroupRecommendations: 'grupos/recomendacoes',
@@ -686,11 +688,18 @@ export default function App() {
                 options={{ title: 'Histórico' }}
               />
               {user.role === 'ADMIN' ? (
-                <Stack.Screen
-                  name="Admin"
-                  component={AdminScreen}
-                  options={{ title: 'Administração' }}
-                />
+                <>
+                  <Stack.Screen
+                    name="Admin"
+                    component={AdminScreen}
+                    options={{ title: 'Administração' }}
+                  />
+                  <Stack.Screen
+                    name="AdminDrinkForm"
+                    component={AdminDrinkFormScreen}
+                    options={{ title: 'Cadastrar drink' }}
+                  />
+                </>
               ) : null}
               {!user.isGuest ? (
                 <>

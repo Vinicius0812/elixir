@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const placeholderImage = require('../assets/placeholder.png');
 
@@ -108,12 +109,8 @@ export default function RecommendationCard({
 
 const styles = StyleSheet.create({
   card: {
-    marginBottom: 12,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.card,
+    marginBottom: spacing.sm,
   },
   topRow: {
     flexDirection: 'row',
@@ -135,11 +132,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   name: {
+    ...typography.cardTitle,
     flex: 1,
-    color: colors.text,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '700',
   },
   scoreBadge: {
     minWidth: 50,

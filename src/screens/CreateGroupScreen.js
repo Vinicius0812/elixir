@@ -19,6 +19,7 @@ import {
   parseEventDateTime,
 } from '../utils/groupEvent';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function CreateGroupScreen({ navigation }) {
   const { accessToken } = useAuth();
@@ -28,6 +29,7 @@ export default function CreateGroupScreen({ navigation }) {
   const [location, setLocation] = useState('');
   const [expectedGuests, setExpectedGuests] = useState('');
   const [description, setDescription] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -62,13 +64,21 @@ export default function CreateGroupScreen({ navigation }) {
     setBusy(true);
     setError('');
     try {
-      const group = await createGroup(accessToken, {
-        name: trimmedName,
-        eventAt: parsedDate.eventAt,
-        location: trimmedLocation || undefined,
-        expectedGuests: guestCount,
-        description: description.trim() || undefined,
-      });
+      const payload = { name: trimmedName };
+      if (parsedDate.eventAt) {
+        payload.eventAt = parsedDate.eventAt;
+      }
+      if (trimmedLocation) {
+        payload.location = trimmedLocation;
+      }
+      if (guestCount !== undefined) {
+        payload.expectedGuests = guestCount;
+      }
+      if (description.trim()) {
+        payload.description = description.trim();
+      }
+
+      const group = await createGroup(accessToken, payload);
       navigation.replace('GroupRecommendations', { group });
     } catch (requestError) {
       setError(requestError.message);
@@ -79,11 +89,14 @@ export default function CreateGroupScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 16}
       style={styles.container}
     >
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>
@@ -93,8 +106,8 @@ export default function CreateGroupScreen({ navigation }) {
           <Text style={styles.eyebrow}>Novo encontro</Text>
           <Text style={styles.title}>Planeje a bancada do grupo</Text>
           <Text style={styles.description}>
-            Defina os detalhes do evento e compartilhe o convite para reunir os
-            ingredientes de todos.
+            Comece pelo nome. Se quiser, adicione os detalhes do encontro antes
+            de compartilhar o convite.
           </Text>
         </View>
 
@@ -113,77 +126,112 @@ export default function CreateGroupScreen({ navigation }) {
             value={name}
           />
 
-          <View style={styles.dateRow}>
-            <View style={styles.dateField}>
-              <Text style={styles.label}>Data *</Text>
-              <TextInput
-                accessibilityLabel="Data do evento"
-                inputMode="numeric"
-                maxLength={10}
-                onChangeText={(value) => setEventDate(maskEventDate(value))}
-                placeholder="DD/MM/AAAA"
-                placeholderTextColor={colors.textFaint}
-                style={styles.input}
-                value={eventDate}
-              />
-            </View>
-            <View style={styles.timeField}>
-              <Text style={styles.label}>Horário *</Text>
-              <TextInput
-                accessibilityLabel="Horário do evento"
-                inputMode="numeric"
-                maxLength={5}
-                onChangeText={(value) => setEventTime(maskEventTime(value))}
-                placeholder="HH:MM"
-                placeholderTextColor={colors.textFaint}
-                style={styles.input}
-                value={eventTime}
-              />
-            </View>
-          </View>
-          <Text style={styles.helper}>
-            Use o horário local de onde o evento acontecerá.
-          </Text>
-
-          <Text style={styles.label}>Local</Text>
-          <TextInput
-            accessibilityLabel="Local do evento"
-            autoCapitalize="sentences"
-            maxLength={120}
-            onChangeText={setLocation}
-            placeholder="Ex.: Salão de festas do condomínio"
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
-            value={location}
-          />
-
-          <Text style={styles.label}>Número estimado de convidados</Text>
-          <TextInput
-            accessibilityLabel="Número estimado de convidados"
-            inputMode="numeric"
-            maxLength={3}
-            onChangeText={(value) =>
-              setExpectedGuests(value.replace(/\D/g, '').slice(0, 3))
+          <Pressable
+            accessibilityLabel={
+              showDetails ? 'Ocultar detalhes do grupo' : 'Mais detalhes'
             }
-            placeholder="Ex.: 20"
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
-            value={expectedGuests}
-          />
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails((current) => !current)}
+            style={styles.detailsToggle}
+          >
+            <View style={styles.detailsToggleIcon}>
+              <Ionicons
+                name="options-outline"
+                color={colors.accentSoft}
+                size={19}
+              />
+            </View>
+            <View style={styles.detailsToggleContent}>
+              <Text style={styles.detailsToggleTitle}>
+                {showDetails ? 'Ocultar detalhes' : 'Mais detalhes'}
+              </Text>
+              <Text style={styles.detailsToggleText}>
+                Data, horário, local, convidados e observações
+              </Text>
+            </View>
+            <Ionicons
+              name={showDetails ? 'chevron-up' : 'chevron-down'}
+              color={colors.textMuted}
+              size={20}
+            />
+          </Pressable>
 
-          <Text style={styles.label}>Observações</Text>
-          <TextInput
-            accessibilityLabel="Observações do evento"
-            maxLength={280}
-            multiline
-            onChangeText={setDescription}
-            placeholder="Tema, bebidas preferidas ou informações para os convidados"
-            placeholderTextColor={colors.textFaint}
-            style={[styles.input, styles.textArea]}
-            textAlignVertical="top"
-            value={description}
-          />
-          <Text style={styles.counter}>{description.length}/280</Text>
+          {showDetails ? (
+            <View style={styles.detailsFields}>
+              <View style={styles.dateRow}>
+                <View style={styles.dateField}>
+                  <Text style={styles.label}>Data</Text>
+                  <TextInput
+                    accessibilityLabel="Data do evento"
+                    inputMode="numeric"
+                    maxLength={10}
+                    onChangeText={(value) => setEventDate(maskEventDate(value))}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor={colors.textFaint}
+                    style={styles.input}
+                    value={eventDate}
+                  />
+                </View>
+                <View style={styles.timeField}>
+                  <Text style={styles.label}>Horário</Text>
+                  <TextInput
+                    accessibilityLabel="Horário do evento"
+                    inputMode="numeric"
+                    maxLength={5}
+                    onChangeText={(value) => setEventTime(maskEventTime(value))}
+                    placeholder="HH:MM"
+                    placeholderTextColor={colors.textFaint}
+                    style={styles.input}
+                    value={eventTime}
+                  />
+                </View>
+              </View>
+              <Text style={styles.helper}>
+                Preencha data e horário juntos ou deixe ambos em branco.
+              </Text>
+
+              <Text style={styles.label}>Local</Text>
+              <TextInput
+                accessibilityLabel="Local do evento"
+                autoCapitalize="sentences"
+                maxLength={120}
+                onChangeText={setLocation}
+                placeholder="Ex.: Salão de festas do condomínio"
+                placeholderTextColor={colors.textFaint}
+                style={styles.input}
+                value={location}
+              />
+
+              <Text style={styles.label}>Número estimado de convidados</Text>
+              <TextInput
+                accessibilityLabel="Número estimado de convidados"
+                inputMode="numeric"
+                maxLength={3}
+                onChangeText={(value) =>
+                  setExpectedGuests(value.replace(/\D/g, '').slice(0, 3))
+                }
+                placeholder="Ex.: 20"
+                placeholderTextColor={colors.textFaint}
+                style={styles.input}
+                value={expectedGuests}
+              />
+
+              <Text style={styles.label}>Observações</Text>
+              <TextInput
+                accessibilityLabel="Observações do evento"
+                maxLength={280}
+                multiline
+                onChangeText={setDescription}
+                placeholder="Tema, bebidas preferidas ou informações para os convidados"
+                placeholderTextColor={colors.textFaint}
+                style={[styles.input, styles.textArea]}
+                textAlignVertical="top"
+                value={description}
+              />
+              <Text style={styles.counter}>{description.length}/280</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.infoCard}>
@@ -223,15 +271,9 @@ export default function CreateGroupScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 36, gap: 14 },
-  hero: {
-    padding: 22,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundElevated,
-  },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.lg },
+  hero: layout.hero,
   heroIcon: {
     width: 46,
     height: 46,
@@ -239,28 +281,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 15,
     backgroundColor: colors.primaryDeep,
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-  },
-  title: { color: colors.text, fontSize: 27, fontWeight: '800', marginTop: 8 },
-  description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
   formCard: {
-    padding: 18,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...layout.card,
+    padding: spacing.lg,
   },
   sectionTitle: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-    marginBottom: 16,
+    ...typography.sectionTitle,
+    marginBottom: spacing.md,
   },
   label: {
     color: colors.text,
@@ -278,6 +310,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
     color: colors.text,
   },
+  detailsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    minHeight: 64,
+    marginTop: 16,
+    paddingHorizontal: 13,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundElevated,
+  },
+  detailsToggleIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.primaryDeep,
+  },
+  detailsToggleContent: { flex: 1 },
+  detailsToggleTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  detailsToggleText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  detailsFields: { marginTop: 3 },
   dateRow: { flexDirection: 'row', gap: 10 },
   dateField: { flex: 1.35 },
   timeField: { flex: 1 },

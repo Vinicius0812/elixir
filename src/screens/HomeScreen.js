@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import DrinkCard from '../components/DrinkCard';
 import { colors, gradients } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function HomeScreen({ navigation }) {
   const {
@@ -67,7 +68,7 @@ export default function HomeScreen({ navigation }) {
         onEndReached={loadMoreCatalog}
         onEndReachedThreshold={0.35}
         ListHeaderComponent={
-          <>
+          <View style={styles.headerContent}>
             <View style={styles.hero}>
               <View style={styles.heroGlowPrimary} />
               <View style={styles.heroGlowAccent} />
@@ -91,33 +92,6 @@ export default function HomeScreen({ navigation }) {
                 </Text>
               ) : null}
             </View>
-
-            <Pressable
-              accessibilityHint="Abre a seleção de ingredientes disponíveis"
-              accessibilityLabel="Descobrir drinks que posso preparar"
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('Recommendations')}
-              style={styles.recommendationCta}
-            >
-              <View style={styles.recommendationIcon}>
-                <Ionicons name="sparkles" size={22} color={colors.accentSoft} />
-              </View>
-              <View style={styles.recommendationContent}>
-                <Text style={styles.recommendationEyebrow}>Sua bancada</Text>
-                <Text style={styles.recommendationTitle}>
-                  O que posso preparar?
-                </Text>
-                <Text style={styles.recommendationDescription}>
-                  Marque os ingredientes disponíveis e encontre as receitas mais
-                  próximas.
-                </Text>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={22}
-                color={colors.primary}
-              />
-            </Pressable>
 
             <View style={styles.searchWrapper}>
               <View style={styles.searchField}>
@@ -147,7 +121,7 @@ export default function HomeScreen({ navigation }) {
                 {filteredDrinks.length} drinks na carta
               </Text>
             </View>
-          </>
+          </View>
         }
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
@@ -167,12 +141,15 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   listContent: {
     paddingBottom: 24,
+  },
+  headerContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    gap: spacing.lg,
   },
   loadingContainer: {
     flex: 1,
@@ -195,13 +172,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   hero: {
-    margin: 16,
-    marginBottom: 12,
-    padding: 24,
-    borderRadius: 28,
+    ...layout.hero,
     backgroundColor: gradients.heroBottom,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
   },
   heroGlowPrimary: {
@@ -225,24 +197,14 @@ const styles = StyleSheet.create({
     opacity: 0.16,
   },
   heroEyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    marginBottom: 10,
+    ...typography.eyebrow,
   },
   heroTitle: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
-    marginBottom: 10,
+    ...typography.screenTitle,
     maxWidth: '88%',
   },
   heroDescription: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.screenDescription,
     maxWidth: '92%',
   },
   heroStatus: {
@@ -258,51 +220,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     fontWeight: '600',
   },
-  recommendationCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 17,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  recommendationIcon: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-    backgroundColor: colors.primaryDeep,
-  },
-  recommendationContent: {
-    flex: 1,
-  },
-  recommendationEyebrow: {
-    color: colors.accentSoft,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
-  recommendationTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  recommendationDescription: {
-    marginTop: 4,
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-  },
   searchWrapper: {
-    marginHorizontal: 16,
-    marginBottom: 6,
+    marginBottom: spacing.xs,
   },
   searchField: {
     position: 'relative',

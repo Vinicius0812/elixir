@@ -20,14 +20,23 @@
         "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#0A1020"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
     },
     "plugins": [
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Elixir acessa suas fotos para adicionar imagens aos drinks.",
+          "cameraPermission": "O Elixir usa a câmera para fotografar os drinks.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

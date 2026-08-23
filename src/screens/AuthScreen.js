@@ -16,6 +16,7 @@ import {
   isStrongPassword,
 } from '../services/authApi';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const modeConfig = {
   login: {
@@ -89,11 +90,14 @@ export default function AuthScreen({ navigation, mode = 'login' }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 12}
       style={styles.container}
     >
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -227,22 +231,16 @@ export default function AuthScreen({ navigation, mode = 'login' }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   scrollContent: {
     flexGrow: 1,
-    padding: 16,
+    padding: spacing.md,
     justifyContent: 'center',
   },
   hero: {
-    padding: 24,
-    borderRadius: 28,
+    ...layout.hero,
     backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
     overflow: 'hidden',
   },
   heroGlowPrimary: {
@@ -265,30 +263,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     opacity: 0.14,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  subtitle: typography.screenDescription,
   formCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.card,
+    padding: spacing.lg,
   },
   label: {
     color: colors.text,

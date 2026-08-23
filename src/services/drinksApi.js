@@ -1,8 +1,7 @@
 import { DRINKS } from '../data/drinkData';
+import { API_BASE_URL, buildApiUrl } from './apiConfig';
 import { requestJson } from './httpClient';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
-const normalizeApiUrl = (value) => value?.replace(/\/+$/, '');
 
 const formatMeasure = (ingredient) => {
   if (!ingredient.amount && !ingredient.unit) {
@@ -64,7 +63,7 @@ export async function loadDrinksCatalogPage({ page = 1, limit = 10 } = {}) {
 
   try {
     const payload = await requestJson(
-      `${normalizeApiUrl(API_BASE_URL)}/drinks?page=${page}&limit=${limit}`,
+      buildApiUrl(`/drinks?page=${page}&limit=${limit}`),
       { timeoutMs: 4000 },
     );
     const items = Array.isArray(payload)

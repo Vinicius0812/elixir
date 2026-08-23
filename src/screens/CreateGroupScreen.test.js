@@ -26,6 +26,8 @@ describe('CreateGroupScreen', () => {
     const screen = render(<CreateGroupScreen navigation={navigation} />);
 
     fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Aniversário da Ana');
+    expect(screen.queryByLabelText('Data do evento')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Mais detalhes'));
     fireEvent.changeText(screen.getByLabelText('Data do evento'), '31122099');
     fireEvent.changeText(screen.getByLabelText('Horário do evento'), '2030');
     fireEvent.changeText(screen.getByLabelText('Local do evento'), 'Salão principal');
@@ -53,10 +55,24 @@ describe('CreateGroupScreen', () => {
     });
   });
 
+  it('creates a group with only the required name', async () => {
+    const screen = render(<CreateGroupScreen navigation={navigation} />);
+
+    fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Noite dos amigos');
+    fireEvent.press(screen.getByText('Criar grupo e gerar convite'));
+
+    await waitFor(() => {
+      expect(createGroup).toHaveBeenCalledWith('access-token', {
+        name: 'Noite dos amigos',
+      });
+    });
+  });
+
   it('shows validation feedback before sending an invalid event', () => {
     const screen = render(<CreateGroupScreen navigation={navigation} />);
 
     fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Festa');
+    fireEvent.press(screen.getByLabelText('Mais detalhes'));
     fireEvent.changeText(screen.getByLabelText('Data do evento'), '01012020');
     fireEvent.changeText(screen.getByLabelText('Horário do evento'), '1200');
     fireEvent.press(screen.getByText('Criar grupo e gerar convite'));

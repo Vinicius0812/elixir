@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { verifyEmail } from '../services/authApi';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing } from '../theme/layout';
 
 export default function VerifyEmailScreen({ navigation, route }) {
   const { updateAuthenticatedUser, user } = useAuth();
@@ -74,20 +75,16 @@ export default function VerifyEmailScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    ...layout.screen,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
-    backgroundColor: colors.background,
+    padding: spacing.md,
   },
   card: {
+    ...layout.card,
     width: '100%',
-    padding: 24,
+    padding: spacing.xl,
     alignItems: 'center',
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   message: {
     marginTop: 16,

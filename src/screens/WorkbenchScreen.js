@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const MENU_ITEMS = [
   {
@@ -57,26 +58,30 @@ export default function WorkbenchScreen({ navigation }) {
         </Text>
       </View>
 
-      <Text style={styles.sectionTitle}>O que você quer fazer?</Text>
-      {visibleItems.map((item) => (
-        <Pressable
-          accessibilityHint={item.description}
-          accessibilityLabel={item.title}
-          accessibilityRole="button"
-          key={item.key}
-          onPress={() => navigation.navigate(item.screen)}
-          style={styles.menuItem}
-        >
-          <View style={styles.iconWrap}>
-            <Ionicons color={colors.accent} name={item.icon} size={24} />
-          </View>
-          <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>{item.title}</Text>
-            <Text style={styles.menuDescription}>{item.description}</Text>
-          </View>
-          <Ionicons name="chevron-forward" color={colors.primary} size={21} />
-        </Pressable>
-      ))}
+      <View style={styles.sectionBlock}>
+        <Text style={styles.sectionTitle}>O que você quer fazer?</Text>
+        <View style={styles.menuList}>
+          {visibleItems.map((item) => (
+            <Pressable
+              accessibilityHint={item.description}
+              accessibilityLabel={item.title}
+              accessibilityRole="button"
+              key={item.key}
+              onPress={() => navigation.navigate(item.screen)}
+              style={styles.menuItem}
+            >
+              <View style={styles.iconWrap}>
+                <Ionicons color={colors.accent} name={item.icon} size={24} />
+              </View>
+              <View style={styles.menuContent}>
+                <Text style={styles.menuTitle}>{item.title}</Text>
+                <Text style={styles.menuDescription}>{item.description}</Text>
+              </View>
+              <Ionicons name="chevron-forward" color={colors.primary} size={21} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
 
       {user?.isGuest ? (
         <View style={styles.guestNotice}>
@@ -92,43 +97,21 @@ export default function WorkbenchScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32 },
-  hero: {
-    padding: 24,
-    marginBottom: 22,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundElevated,
-  },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 35,
-    fontWeight: '800',
-    marginTop: 10,
-  },
-  description: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 10 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginBottom: 12 },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.xl },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
+  sectionBlock: { gap: spacing.sm },
+  sectionTitle: typography.sectionTitle,
+  menuList: { gap: spacing.sm },
   menuItem: {
+    ...layout.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
     minHeight: 86,
-    marginBottom: 11,
-    padding: 15,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   iconWrap: {
     width: 50,
@@ -139,7 +122,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryDeep,
   },
   menuContent: { flex: 1 },
-  menuTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  menuTitle: typography.cardTitle,
   menuDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginTop: 4 },
   guestNotice: {
     flexDirection: 'row',

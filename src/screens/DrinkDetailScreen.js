@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const placeholderImage = require('../assets/placeholder.png');
 
@@ -136,10 +137,7 @@ export default function DrinkDetailScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   contentContainer: {
     paddingBottom: 32,
   },
@@ -162,15 +160,10 @@ const styles = StyleSheet.create({
     opacity: 0.16,
   },
   infoContainer: {
-    padding: 20,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    marginBottom: 10,
-  },
+  eyebrow: typography.eyebrow,
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,11 +171,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
+    ...typography.screenTitle,
     flex: 1,
     fontSize: 32,
-    fontWeight: '800',
-    marginBottom: 10,
-    color: colors.text,
   },
   favoriteButton: {
     width: 48,
@@ -199,10 +190,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textMuted,
-    marginBottom: 18,
+    ...typography.screenDescription,
+    marginBottom: spacing.xl,
   },
   errorText: {
     color: '#FCA5A5',
@@ -211,18 +200,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   section: {
-    marginBottom: 16,
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.card,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...typography.sectionTitle,
     marginBottom: 12,
-    color: colors.accentSoft,
   },
   ingredientRow: {
     flexDirection: 'row',

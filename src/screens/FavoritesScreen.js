@@ -9,6 +9,7 @@ import {
 import DrinkCard from '../components/DrinkCard';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function FavoritesScreen({ navigation }) {
   const {
@@ -49,15 +50,17 @@ export default function FavoritesScreen({ navigation }) {
           />
         )}
         ListHeaderComponent={
-          <View style={styles.hero}>
-            <Text style={styles.eyebrow}>Coleção pessoal</Text>
-            <Text style={styles.title}>
-              Favoritos para voltar quando quiser.
-            </Text>
-            <Text style={styles.description}>
-              Seus drinks salvos aparecem aqui para consulta rápida e preparo
-              sem perder tempo procurando de novo.
-            </Text>
+          <View style={styles.headerContent}>
+            <View style={styles.hero}>
+              <Text style={styles.eyebrow}>Coleção pessoal</Text>
+              <Text style={styles.title}>
+                Favoritos para voltar quando quiser.
+              </Text>
+              <Text style={styles.description}>
+                Seus drinks salvos aparecem aqui para consulta rápida e preparo
+                sem perder tempo procurando de novo.
+              </Text>
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -84,12 +87,14 @@ export default function FavoritesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   listContent: {
     paddingBottom: 24,
+  },
+  headerContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
   loadingContainer: {
     flex: 1,
@@ -102,53 +107,21 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 15,
   },
-  hero: {
-    margin: 16,
-    padding: 24,
-    borderRadius: 28,
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  description: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
   emptyContainer: {
+    ...layout.card,
     marginHorizontal: 16,
     marginTop: 24,
-    padding: 24,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    padding: spacing.xl,
   },
   emptyTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.cardTitle,
     marginBottom: 8,
   },
-  emptyDescription: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  emptyDescription: typography.body,
   footerLoader: {
     marginVertical: 20,
   },

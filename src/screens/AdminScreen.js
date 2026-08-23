@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -13,26 +16,26 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import {
   archiveAdminDrink,
+  checkApiHealth,
   createAdminCategory,
-  createAdminDrink,
   fetchAdminDrinks,
   fetchCategories,
-  updateAdminDrink,
 } from '../services/adminApi';
+import { getApiEndpointLabel } from '../services/apiConfig';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
-const STATUS_OPTIONS = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
+const STATUS_FILTERS = [
+  { value: '', label: 'Todos' },
+  { value: 'DRAFT', label: 'Rascunhos' },
+  { value: 'PUBLISHED', label: 'Publicados' },
+  { value: 'ARCHIVED', label: 'Arquivados' },
+];
 
-const EMPTY_FORM = {
-  name: '',
-  slug: '',
-  description: '',
-  instructions: '',
-  imageUrl: '',
-  categoryId: '',
-  isAlcoholic: true,
-  status: 'DRAFT',
-  ingredientsText: '',
+const STATUS_LABELS = {
+  DRAFT: 'Rascunho',
+  PUBLISHED: 'Publicado',
+  ARCHIVED: 'Arquivado',
 };
 
 function slugify(value) {
@@ -45,147 +48,154 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '');
 }
 
-function parseIngredients(value) {
-  const ingredients = value
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line, index) => {
-      const [name, amount, unit] = line.split('|').map((part) => part.trim());
-
-      return {
-        name,
-        ...(amount ? { amount } : {}),
-        ...(unit ? { unit } : {}),
-        sortOrder: index,
-      };
-    });
-
-  if (ingredients.some((ingredient) => !ingredient.name)) {
-    throw new Error('Informe o nome de todos os ingredientes.');
-  }
-
-  return ingredients;
-}
-
-function formatIngredients(ingredients = []) {
-  return ingredients
-    .map((ingredient) =>
-      [ingredient.name, ingredient.amount ?? '', ingredient.unit ?? '']
-        .join(' | ')
-        .replace(/(?:\s*\|\s*)+$/g, ''),
-    )
-    .join('\n');
-}
-
-function Field({ label, multiline = false, style, ...props }) {
+function ConnectionBanner({ state, onRetry }) {
+  const online = state === 'online';
+  const checking = state === 'checking';
   return (
-    <View style={styles.fieldGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        placeholderTextColor={colors.textFaint}
-        style={[styles.input, multiline && styles.multilineInput, style]}
-        multiline={multiline}
-        textAlignVertical={multiline ? 'top' : 'center'}
-        {...props}
-      />
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.connectionBanner,
+        online && styles.connectionBannerOnline,
+        state === 'offline' && styles.connectionBannerOffline,
+      ]}
+    >
+      {checking ? (
+        <ActivityIndicator color={colors.accent} size="small" />
+      ) : (
+        <Ionicons
+          color={online ? colors.success : '#FCA5A5'}
+          name={online ? 'cloud-done-outline' : 'cloud-offline-outline'}
+          size={21}
+        />
+      )}
+      <View style={styles.connectionCopy}>
+        <Text style={styles.connectionTitle}>
+          {checking
+            ? 'Verificando API'
+            : online
+              ? 'API conectada'
+              : 'API indisponível'}
+        </Text>
+        <Text style={styles.connectionMeta}>{getApiEndpointLabel()}</Text>
+      </View>
+      {!checking && !online ? (
+        <Pressable accessibilityRole="button" onPress={onRetry}>
+          <Text style={styles.retryText}>Tentar novamente</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-export default function AdminScreen() {
+export default function AdminScreen({ navigation, route }) {
   const { accessToken, refreshCatalog } = useAuth();
-  const scrollRef = useRef(null);
   const [drinks, setDrinks] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState(null);
-  const [categoryName, setCategoryName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [drinkMeta, setDrinkMeta] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [drinkMeta, setDrinkMeta] = useState(null);
+  const [connectionState, setConnectionState] = useState('checking');
+  const [query, setQuery] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [categoryName, setCategoryName] = useState('');
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadData = useCallback(async () => {
-    if (!accessToken) {
-      return;
-    }
+  const loadData = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!accessToken) {
+        return;
+      }
 
-    setLoading(true);
-    setError('');
+      if (!silent) {
+        setLoading(true);
+      }
+      setConnectionState('checking');
+      setError('');
 
-    try {
-      const [drinkPayload, categoryPayload] = await Promise.all([
-        fetchAdminDrinks(accessToken, { page: 1, limit: 20 }),
-        fetchCategories(),
-      ]);
-      setDrinks(Array.isArray(drinkPayload.items) ? drinkPayload.items : []);
-      setDrinkMeta(drinkPayload.meta ?? null);
-      setCategories(Array.isArray(categoryPayload) ? categoryPayload : []);
-    } catch (loadError) {
-      setError(loadError.message);
-    } finally {
+      const [drinkResult, categoryResult, healthResult] =
+        await Promise.allSettled([
+          fetchAdminDrinks(accessToken, {
+            page: 1,
+            limit: 20,
+            search: appliedSearch,
+            status: statusFilter,
+          }),
+          fetchCategories(),
+          checkApiHealth(),
+        ]);
+
+      if (drinkResult.status === 'fulfilled') {
+        setDrinks(
+          Array.isArray(drinkResult.value.items) ? drinkResult.value.items : [],
+        );
+        setDrinkMeta(drinkResult.value.meta ?? null);
+      }
+      if (categoryResult.status === 'fulfilled') {
+        setCategories(
+          Array.isArray(categoryResult.value) ? categoryResult.value : [],
+        );
+      }
+
+      const firstError = [drinkResult, categoryResult].find(
+        (result) => result.status === 'rejected',
+      );
+      if (firstError) {
+        setError(
+          firstError.reason?.message ?? 'Não foi possível carregar o catálogo.',
+        );
+      }
+
+      setConnectionState(
+        healthResult.status === 'fulfilled' ? 'online' : 'offline',
+      );
       setLoading(false);
-    }
-  }, [accessToken]);
+    },
+    [accessToken, appliedSearch, statusFilter],
+  );
 
-  const loadMoreDrinks = async () => {
-    if (
-      loadingMore ||
-      !drinkMeta ||
-      drinkMeta.page >= drinkMeta.totalPages
-    ) {
-      return;
-    }
-
-    setLoadingMore(true);
-    setError('');
-    try {
-      const payload = await fetchAdminDrinks(accessToken, {
-        page: drinkMeta.page + 1,
-        limit: drinkMeta.limit,
-      });
-      setDrinks((current) => {
-        const knownIds = new Set(current.map((drink) => drink.id));
-        return [
-          ...current,
-          ...payload.items.filter((drink) => !knownIds.has(drink.id)),
-        ];
-      });
-      setDrinkMeta(payload.meta);
-    } catch (loadError) {
-      setError(loadError.message);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData]),
+  );
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (route.params?.feedback) {
+      setMessage(route.params.feedback);
+    }
+  }, [route.params?.feedback, route.params?.refreshedAt]);
 
-  const updateForm = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
+  const publishedOnPage = useMemo(
+    () => drinks.filter((drink) => drink.status === 'PUBLISHED').length,
+    [drinks],
+  );
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadData({ silent: true });
+    setRefreshing(false);
   };
 
-  const resetForm = () => {
-    setForm(EMPTY_FORM);
-    setEditingId(null);
+  const handleSearch = () => {
+    setAppliedSearch(query.trim());
   };
 
   const handleCreateCategory = async () => {
     const name = categoryName.trim();
-    if (!name) {
-      setError('Informe o nome da categoria.');
+    if (name.length < 2) {
+      setError('Informe um nome de categoria com pelo menos 2 caracteres.');
       return;
     }
 
     setSaving(true);
     setError('');
     setMessage('');
-
     try {
       const category = await createAdminCategory(accessToken, {
         name,
@@ -193,80 +203,17 @@ export default function AdminScreen() {
       });
       setCategories((current) =>
         [...current, category].sort((left, right) =>
-          left.name.localeCompare(right.name),
+          left.name.localeCompare(right.name, 'pt-BR'),
         ),
       );
       setCategoryName('');
-      updateForm('categoryId', category.id);
-      setMessage('Categoria criada e selecionada.');
+      setShowCategoryForm(false);
+      setMessage('Categoria criada com sucesso.');
     } catch (categoryError) {
       setError(categoryError.message);
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleSubmit = async () => {
-    setSaving(true);
-    setError('');
-    setMessage('');
-
-    try {
-      if (!form.categoryId) {
-        throw new Error('Selecione uma categoria.');
-      }
-
-      const ingredients = parseIngredients(form.ingredientsText);
-      if (ingredients.length === 0) {
-        throw new Error('Adicione pelo menos um ingrediente.');
-      }
-
-      const payload = {
-        name: form.name.trim(),
-        ...(form.slug.trim() ? { slug: slugify(form.slug) } : {}),
-        description: form.description.trim(),
-        instructions: form.instructions.trim(),
-        imageUrl: form.imageUrl.trim(),
-        categoryId: form.categoryId,
-        isAlcoholic: form.isAlcoholic,
-        status: form.status,
-        ingredients,
-      };
-
-      if (editingId) {
-        await updateAdminDrink(accessToken, editingId, payload);
-        setMessage('Drink atualizado com sucesso.');
-      } else {
-        await createAdminDrink(accessToken, payload);
-        setMessage('Drink criado com sucesso.');
-      }
-
-      resetForm();
-      await loadData();
-      await refreshCatalog();
-    } catch (submitError) {
-      setError(submitError.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEdit = (drink) => {
-    setEditingId(drink.id);
-    setForm({
-      name: drink.name ?? '',
-      slug: drink.slug ?? '',
-      description: drink.description ?? '',
-      instructions: drink.instructions ?? '',
-      imageUrl: drink.imageUrl ?? '',
-      categoryId: drink.category?.id ?? '',
-      isAlcoholic: Boolean(drink.isAlcoholic),
-      status: drink.status ?? 'DRAFT',
-      ingredientsText: formatIngredients(drink.ingredients),
-    });
-    setError('');
-    setMessage('Editando drink selecionado.');
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   const handleArchive = (drink) => {
@@ -284,7 +231,7 @@ export default function AdminScreen() {
             try {
               await archiveAdminDrink(accessToken, drink.id);
               setMessage('Drink arquivado.');
-              await loadData();
+              await loadData({ silent: true });
               await refreshCatalog();
             } catch (archiveError) {
               setError(archiveError.message);
@@ -297,225 +244,301 @@ export default function AdminScreen() {
     );
   };
 
+  const loadMoreDrinks = async () => {
+    if (loadingMore || !drinkMeta || drinkMeta.page >= drinkMeta.totalPages) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const payload = await fetchAdminDrinks(accessToken, {
+        page: drinkMeta.page + 1,
+        limit: drinkMeta.limit,
+        search: appliedSearch,
+        status: statusFilter,
+      });
+      setDrinks((current) => {
+        const knownIds = new Set(current.map((drink) => drink.id));
+        return [
+          ...current,
+          ...payload.items.filter((drink) => !knownIds.has(drink.id)),
+        ];
+      });
+      setDrinkMeta(payload.meta);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   return (
     <ScrollView
-      ref={scrollRef}
-      style={styles.container}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          colors={[colors.accent]}
+          onRefresh={handleRefresh}
+          refreshing={refreshing}
+          tintColor={colors.accent}
+        />
+      }
+      style={styles.container}
     >
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>Curadoria Elixir</Text>
-        <Text style={styles.title}>Administração do catálogo</Text>
+        <Text style={styles.title}>Sua carta, organizada</Text>
         <Text style={styles.description}>
-          Crie categorias, prepare receitas como rascunho e publique quando a
-          ficha estiver pronta.
+          Cadastre receitas em um fluxo guiado, revise rascunhos e publique no
+          momento certo.
         </Text>
-      </View>
-
-      {error ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {error}
-        </Text>
-      ) : null}
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={styles.success}>
-          {message}
-        </Text>
-      ) : null}
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Nova categoria</Text>
-        <View style={styles.inlineRow}>
-          <TextInput
-            accessibilityLabel="Nome da nova categoria"
-            placeholder="Ex.: Clássicos"
-            placeholderTextColor={colors.textFaint}
-            style={[styles.input, styles.inlineInput]}
-            value={categoryName}
-            onChangeText={setCategoryName}
-          />
-          <Pressable
-            accessibilityRole="button"
-            disabled={saving}
-            onPress={handleCreateCategory}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryButtonText}>Criar</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.card}>
-        <View style={styles.cardTitleRow}>
-          <Text style={styles.cardTitle}>
-            {editingId ? 'Editar drink' : 'Novo drink'}
-          </Text>
-          {editingId ? (
-            <Pressable onPress={resetForm} accessibilityRole="button">
-              <Text style={styles.cancelText}>Cancelar edição</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <Field
-          label="Nome"
-          placeholder="Nome da receita"
-          value={form.name}
-          onChangeText={(value) => updateForm('name', value)}
-        />
-        <Field
-          label="Slug opcional"
-          autoCapitalize="none"
-          placeholder="gerado-automaticamente"
-          value={form.slug}
-          onChangeText={(value) => updateForm('slug', value)}
-        />
-        <Field
-          label="Descrição"
-          multiline
-          placeholder="Resumo curto da receita"
-          value={form.description}
-          onChangeText={(value) => updateForm('description', value)}
-        />
-        <Field
-          label="Modo de preparo"
-          multiline
-          placeholder="Descreva o preparo em detalhes"
-          value={form.instructions}
-          onChangeText={(value) => updateForm('instructions', value)}
-        />
-        <Field
-          label="URL da imagem"
-          autoCapitalize="none"
-          keyboardType="url"
-          placeholder="https://..."
-          value={form.imageUrl}
-          onChangeText={(value) => updateForm('imageUrl', value)}
-        />
-
-        <Text style={styles.label}>Categoria</Text>
-        <View style={styles.chipRow}>
-          {categories.map((category) => {
-            const selected = form.categoryId === category.id;
-            return (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                key={category.id}
-                onPress={() => updateForm('categoryId', category.id)}
-                style={[styles.chip, selected && styles.chipActive]}
-              >
-                <Text
-                  style={[styles.chipText, selected && styles.chipTextActive]}
-                >
-                  {category.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={styles.label}>Status</Text>
-        <View style={styles.chipRow}>
-          {STATUS_OPTIONS.map((status) => {
-            const selected = form.status === status;
-            return (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                key={status}
-                onPress={() => updateForm('status', status)}
-                style={[styles.chip, selected && styles.chipActive]}
-              >
-                <Text
-                  style={[styles.chipText, selected && styles.chipTextActive]}
-                >
-                  {status}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.switchRow}>
-          <View style={styles.switchCopy}>
-            <Text style={styles.label}>Receita alcoólica</Text>
-            <Text style={styles.hint}>Desative para opções sem álcool.</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Receita alcoólica"
-            value={form.isAlcoholic}
-            onValueChange={(value) => updateForm('isAlcoholic', value)}
-            trackColor={{ false: colors.surfaceSoft, true: colors.primary }}
-            thumbColor={colors.text}
-          />
-        </View>
-
-        <Field
-          label="Ingredientes"
-          multiline
-          placeholder={'Um por linha: nome | quantidade | unidade\nEx.: Limão | 50 | ml'}
-          value={form.ingredientsText}
-          onChangeText={(value) => updateForm('ingredientsText', value)}
-          style={styles.ingredientsInput}
-        />
-
         <Pressable
           accessibilityRole="button"
-          disabled={saving}
-          onPress={handleSubmit}
-          style={[styles.primaryButton, saving && styles.buttonDisabled]}
+          onPress={() => navigation.navigate('AdminDrinkForm', { categories })}
+          style={styles.heroButton}
         >
-          {saving ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Text style={styles.primaryButtonText}>
-              {editingId ? 'Salvar alterações' : 'Criar drink'}
-            </Text>
-          )}
+          <Ionicons name="add" color={colors.white} size={21} />
+          <Text style={styles.heroButtonText}>Cadastrar novo drink</Text>
         </Pressable>
+      </View>
+
+      <ConnectionBanner state={connectionState} onRetry={() => loadData()} />
+
+      {error ? (
+        <View accessibilityLiveRegion="assertive" style={styles.errorBanner}>
+          <Ionicons name="alert-circle-outline" color="#FCA5A5" size={20} />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+      {message ? (
+        <View accessibilityLiveRegion="polite" style={styles.successBanner}>
+          <Ionicons
+            name="checkmark-circle-outline"
+            color={colors.success}
+            size={20}
+          />
+          <Text style={styles.successText}>{message}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.metricsRow}>
+        <View style={styles.metricCard}>
+          <Text style={styles.metricValue}>
+            {drinkMeta?.total ?? drinks.length}
+          </Text>
+          <Text style={styles.metricLabel}>Receitas</Text>
+        </View>
+        <View style={styles.metricCard}>
+          <Text style={styles.metricValue}>{categories.length}</Text>
+          <Text style={styles.metricLabel}>Categorias</Text>
+        </View>
+        <View style={styles.metricCard}>
+          <Text style={styles.metricValue}>{publishedOnPage}</Text>
+          <Text style={styles.metricLabel}>Publicadas</Text>
+        </View>
+      </View>
+
+      <View style={styles.categoryCard}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowCategoryForm((current) => !current)}
+          style={styles.categoryHeader}
+        >
+          <View style={styles.categoryHeaderCopy}>
+            <Text style={styles.cardTitle}>Categorias</Text>
+            <Text style={styles.cardDescription}>
+              Organize a carta antes de cadastrar receitas.
+            </Text>
+          </View>
+          <Ionicons
+            color={colors.accentSoft}
+            name={showCategoryForm ? 'chevron-up' : 'add-circle-outline'}
+            size={22}
+          />
+        </Pressable>
+        {showCategoryForm ? (
+          <View style={styles.categoryForm}>
+            <TextInput
+              accessibilityLabel="Nome da nova categoria"
+              onChangeText={setCategoryName}
+              onSubmitEditing={handleCreateCategory}
+              placeholder="Ex.: Autorais"
+              placeholderTextColor={colors.textFaint}
+              returnKeyType="done"
+              style={styles.input}
+              value={categoryName}
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={saving}
+              onPress={handleCreateCategory}
+              style={[
+                styles.createCategoryButton,
+                saving && styles.buttonDisabled,
+              ]}
+            >
+              <Text style={styles.createCategoryText}>Criar categoria</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Receitas cadastradas</Text>
-        <Pressable accessibilityRole="button" onPress={loadData}>
-          <Text style={styles.refreshText}>Atualizar</Text>
+        <Text style={styles.sectionDescription}>
+          Busque, edite ou arquive drinks.
+        </Text>
+      </View>
+
+      <View style={styles.searchRow}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search" color={colors.textFaint} size={19} />
+          <TextInput
+            accessibilityLabel="Buscar drinks"
+            onChangeText={setQuery}
+            onSubmitEditing={handleSearch}
+            placeholder="Buscar por nome ou ingrediente"
+            placeholderTextColor={colors.textFaint}
+            returnKeyType="search"
+            style={styles.searchInput}
+            value={query}
+          />
+          {query ? (
+            <Pressable
+              accessibilityLabel="Limpar busca"
+              onPress={() => {
+                setQuery('');
+                setAppliedSearch('');
+              }}
+            >
+              <Ionicons
+                name="close-circle"
+                color={colors.textFaint}
+                size={19}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={handleSearch}
+          style={styles.searchButton}
+        >
+          <Ionicons name="arrow-forward" color={colors.white} size={20} />
         </Pressable>
       </View>
 
-      {loading ? (
-        <ActivityIndicator color={colors.accent} style={styles.loader} />
-      ) : drinks.length === 0 ? (
-        <Text style={styles.emptyText}>Nenhum drink cadastrado.</Text>
-      ) : (
-        drinks.map((drink) => (
-          <View key={drink.id} style={styles.drinkRow}>
-            <View style={styles.drinkInfo}>
-              <Text style={styles.drinkName}>{drink.name}</Text>
-              <Text style={styles.drinkMeta}>
-                {drink.category?.name} · {drink.status}
-              </Text>
-            </View>
+      <ScrollView
+        contentContainerStyle={styles.filters}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        {STATUS_FILTERS.map((filter) => {
+          const selected = statusFilter === filter.value;
+          return (
             <Pressable
-              accessibilityRole="button"
-              onPress={() => handleEdit(drink)}
-              style={styles.rowButton}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              key={filter.value || 'all'}
+              onPress={() => setStatusFilter(filter.value)}
+              style={[styles.filterChip, selected && styles.filterChipActive]}
             >
-              <Text style={styles.rowButtonText}>Editar</Text>
-            </Pressable>
-            {drink.status !== 'ARCHIVED' ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => handleArchive(drink)}
-                style={[styles.rowButton, styles.archiveButton]}
+              <Text
+                style={[
+                  styles.filterText,
+                  selected && styles.filterTextActive,
+                ]}
               >
-                <Text style={styles.archiveButtonText}>Arquivar</Text>
-              </Pressable>
-            ) : null}
+                {filter.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {loading ? (
+        <View style={styles.loadingState}>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={styles.loadingText}>Carregando sua carta...</Text>
+        </View>
+      ) : drinks.length === 0 ? (
+        <View style={styles.emptyState}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="wine-outline" color={colors.accentSoft} size={30} />
           </View>
-        ))
+          <Text style={styles.emptyTitle}>Nenhuma receita encontrada</Text>
+          <Text style={styles.emptyText}>
+            Ajuste os filtros ou cadastre o primeiro drink desta seleção.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.drinkList}>
+          {drinks.map((drink) => (
+            <View key={drink.id} style={styles.drinkCard}>
+              {drink.imageUrl ? (
+                <Image source={{ uri: drink.imageUrl }} style={styles.drinkImage} />
+              ) : (
+                <View style={[styles.drinkImage, styles.drinkImageFallback]}>
+                  <Ionicons
+                    name="wine-outline"
+                    color={colors.accentSoft}
+                    size={25}
+                  />
+                </View>
+              )}
+              <View style={styles.drinkInfo}>
+                <Text numberOfLines={1} style={styles.drinkName}>
+                  {drink.name}
+                </Text>
+                <Text numberOfLines={1} style={styles.drinkMeta}>
+                  {drink.category?.name ?? 'Sem categoria'} ·{' '}
+                  {drink.ingredients?.length ?? 0} itens
+                </Text>
+                <View
+                  style={[
+                    styles.statusBadge,
+                    drink.status === 'PUBLISHED' && styles.statusBadgePublished,
+                    drink.status === 'ARCHIVED' && styles.statusBadgeArchived,
+                  ]}
+                >
+                  <Text style={styles.statusText}>
+                    {STATUS_LABELS[drink.status] ?? drink.status}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.rowActions}>
+                <Pressable
+                  accessibilityLabel={`Editar ${drink.name}`}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    navigation.navigate('AdminDrinkForm', { drink, categories })
+                  }
+                  style={styles.iconButton}
+                >
+                  <Ionicons name="create-outline" color={colors.text} size={20} />
+                </Pressable>
+                {drink.status !== 'ARCHIVED' ? (
+                  <Pressable
+                    accessibilityLabel={`Arquivar ${drink.name}`}
+                    accessibilityRole="button"
+                    onPress={() => handleArchive(drink)}
+                    style={[styles.iconButton, styles.archiveButton]}
+                  >
+                    <Ionicons
+                      name="archive-outline"
+                      color="#FCA5A5"
+                      size={19}
+                    />
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </View>
       )}
+
       {drinkMeta?.page < drinkMeta?.totalPages ? (
         <Pressable
           accessibilityRole="button"
@@ -535,264 +558,234 @@ export default function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  loadMoreButton: {
-    minHeight: 48,
+  container: layout.screen,
+  content: { ...layout.content, paddingBottom: 48, gap: spacing.lg },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
+  heroButton: {
+    minHeight: 52,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primary,
+    marginTop: 20,
   },
-  loadMoreText: {
-    color: colors.accentSoft,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  hero: {
-    padding: 22,
-    borderRadius: 26,
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.3,
-    marginBottom: 8,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  description: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  card: {
-    padding: 18,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardTitleRow: {
+  heroButtonText: { color: colors.white, fontSize: 14, fontWeight: '800' },
+  connectionBanner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
+    padding: 13,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  connectionBannerOnline: { borderColor: '#315F50', backgroundColor: '#132B2A' },
+  connectionBannerOffline: { borderColor: '#713247', backgroundColor: '#351923' },
+  connectionCopy: { flex: 1 },
+  connectionTitle: { color: colors.text, fontSize: 12, fontWeight: '800' },
+  connectionMeta: { color: colors.textFaint, fontSize: 10, marginTop: 2 },
+  retryText: { color: colors.accentSoft, fontSize: 11, fontWeight: '800' },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: '#351923',
+    borderWidth: 1,
+    borderColor: '#713247',
+  },
+  errorText: { flex: 1, color: '#FCA5A5', fontSize: 13, lineHeight: 19 },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: '#132B2A',
+    borderWidth: 1,
+    borderColor: '#315F50',
+  },
+  successText: { flex: 1, color: colors.success, fontSize: 13 },
+  metricsRow: { flexDirection: 'row', gap: 9 },
+  metricCard: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 17,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  metricValue: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  metricLabel: {
+    color: colors.textFaint,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 3,
+  },
+  categoryCard: {
+    ...layout.card,
+    padding: 17,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
   },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 14,
+  categoryHeaderCopy: { flex: 1 },
+  cardTitle: typography.cardTitle,
+  cardDescription: {
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 3,
   },
-  fieldGroup: {
-    marginBottom: 14,
-  },
-  label: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 7,
-  },
+  categoryForm: { gap: 10, marginTop: 15 },
   input: {
-    minHeight: 50,
-    borderRadius: 15,
+    minHeight: 49,
+    borderRadius: 14,
     backgroundColor: colors.inputBackground,
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontSize: 14,
   },
-  multilineInput: {
-    minHeight: 96,
-    paddingTop: 13,
-    paddingBottom: 13,
+  createCategoryButton: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: colors.surfaceSoft,
   },
-  ingredientsInput: {
-    minHeight: 132,
+  createCategoryText: {
+    color: colors.accentSoft,
+    fontSize: 13,
+    fontWeight: '800',
   },
-  inlineRow: {
+  sectionHeader: { marginTop: 5 },
+  sectionTitle: typography.sectionTitle,
+  sectionDescription: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+  searchRow: { flexDirection: 'row', gap: 9 },
+  searchBox: {
+    flex: 1,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-  },
-  inlineInput: {
-    flex: 1,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceSoft,
+    gap: 9,
+    paddingHorizontal: 14,
+    borderRadius: 15,
+    backgroundColor: colors.inputBackground,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  switchCopy: {
-    flex: 1,
-    marginRight: 12,
-  },
-  hint: {
-    color: colors.textFaint,
-    fontSize: 12,
-  },
-  primaryButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  secondaryButton: {
+  searchInput: { flex: 1, color: colors.text, fontSize: 13 },
+  searchButton: {
+    width: 50,
     minHeight: 50,
-    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 15,
-    backgroundColor: colors.surfaceSoft,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    backgroundColor: colors.primary,
   },
-  secondaryButtonText: {
-    color: colors.accentSoft,
-    fontWeight: '800',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  cancelText: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 14,
-  },
-  error: {
-    color: '#FCA5A5',
-    backgroundColor: '#3A1824',
-    borderRadius: 14,
-    padding: 12,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  success: {
-    color: colors.success,
-    backgroundColor: '#153329',
-    borderRadius: 14,
-    padding: 12,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 6,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  refreshText: {
-    color: colors.accentSoft,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  loader: {
-    marginVertical: 24,
-  },
-  emptyText: {
-    color: colors.textMuted,
-    textAlign: 'center',
-    paddingVertical: 24,
-  },
-  drinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 14,
-    borderRadius: 18,
+  filters: { gap: 8, paddingRight: 12 },
+  filterChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 999,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  drinkInfo: {
-    flex: 1,
+  filterChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  filterTextActive: { color: colors.white },
+  loadingState: { alignItems: 'center', gap: 10, paddingVertical: 38 },
+  loadingText: { color: colors.textMuted, fontSize: 12 },
+  emptyState: {
+    alignItems: 'center',
+    padding: 28,
+    borderRadius: 21,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  drinkName: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 4,
+  emptyIcon: {
+    width: 60,
+    height: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    backgroundColor: colors.primaryDeep,
+    marginBottom: 13,
   },
-  drinkMeta: {
-    color: colors.textFaint,
-    fontSize: 11,
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  emptyText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 5,
   },
-  rowButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 9,
+  drinkList: { gap: 10 },
+  drinkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 19,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  drinkImage: {
+    width: 62,
+    height: 62,
+    borderRadius: 16,
+    backgroundColor: colors.inputBackground,
+  },
+  drinkImageFallback: { alignItems: 'center', justifyContent: 'center' },
+  drinkInfo: { flex: 1, minWidth: 0 },
+  drinkName: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  drinkMeta: { color: colors.textFaint, fontSize: 10, marginTop: 4 },
+  statusBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#3A3150',
+    marginTop: 7,
+  },
+  statusBadgePublished: { backgroundColor: '#1D493E' },
+  statusBadgeArchived: { backgroundColor: '#41212C' },
+  statusText: { color: colors.text, fontSize: 9, fontWeight: '800' },
+  rowActions: { gap: 7 },
+  iconButton: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 12,
     backgroundColor: colors.surfaceSoft,
   },
-  rowButtonText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '700',
+  archiveButton: { backgroundColor: '#351923' },
+  loadMoreButton: {
+    minHeight: 49,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  archiveButton: {
-    backgroundColor: '#3A1824',
-  },
-  archiveButtonText: {
-    color: '#FCA5A5',
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  loadMoreText: { color: colors.accentSoft, fontSize: 13, fontWeight: '800' },
+  buttonDisabled: { opacity: 0.6 },
 });

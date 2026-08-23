@@ -33,6 +33,7 @@ import {
   normalizeIngredientName,
 } from '../services/recommendationsApi';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 function getEssentialIngredients(drink) {
   const ingredients = [];
@@ -247,7 +248,7 @@ export default function ShoppingListScreen({ navigation }) {
       style={styles.container}
       contentContainerStyle={styles.content}
       ListHeaderComponent={
-        <>
+        <View style={styles.headerContent}>
           <View style={styles.hero}>
             <Text style={styles.eyebrow}>Próxima rodada</Text>
             <Text style={styles.title}>Lista de compras inteligente</Text>
@@ -256,7 +257,7 @@ export default function ShoppingListScreen({ navigation }) {
             </Text>
           </View>
           {message ? <Text style={styles.message}>{message}</Text> : null}
-        </>
+        </View>
       }
       ListEmptyComponent={
         <View style={styles.empty}>
@@ -312,8 +313,9 @@ export default function ShoppingListScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32, gap: 10 },
+  container: layout.screen,
+  content: { ...layout.content, gap: spacing.sm },
+  headerContent: { gap: spacing.sm, marginBottom: spacing.sm },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -321,32 +323,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   hero: {
-    padding: 22,
-    marginBottom: 12,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundElevated,
+    ...layout.hero,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800', marginTop: 8 },
-  description: { color: colors.textMuted, lineHeight: 21, marginTop: 8 },
-  message: { color: colors.textMuted, fontSize: 13, marginBottom: 8 },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
+  message: typography.body,
   item: {
+    ...layout.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     minHeight: 68,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   check: {
     width: 26,

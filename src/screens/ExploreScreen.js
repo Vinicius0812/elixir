@@ -10,6 +10,7 @@ import {
 import DrinkCard from '../components/DrinkCard';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme/colors';
+import { layout, spacing, typography } from '../theme/layout';
 
 const FILTERS = [
   { key: 'all', label: 'Tudo' },
@@ -70,7 +71,7 @@ export default function ExploreScreen({ navigation }) {
           />
         )}
         ListHeaderComponent={
-          <>
+          <View style={styles.headerContent}>
             <View style={styles.hero}>
               <Text style={styles.eyebrow}>Rotas de descoberta</Text>
               <Text style={styles.title}>Explore o catálogo por clima e estilo.</Text>
@@ -134,7 +135,7 @@ export default function ExploreScreen({ navigation }) {
                 ))}
               </View>
             </View>
-          </>
+          </View>
         }
         ListEmptyComponent={
           <Text style={styles.emptyText}>
@@ -152,43 +153,21 @@ export default function ExploreScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   listContent: {
     paddingBottom: 24,
   },
-  hero: {
-    margin: 16,
-    padding: 24,
-    borderRadius: 28,
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+  headerContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    gap: spacing.xl,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  description: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  hero: layout.hero,
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
   filterRow: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
     gap: 10,
   },
   filterChip: {
@@ -212,9 +191,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   categorySection: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 14,
+    marginBottom: spacing.xs,
   },
   categoryHeading: {
     flexDirection: 'row',
@@ -228,9 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   categoryTitle: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
+    ...typography.sectionTitle,
   },
   categoryDivider: {
     flex: 1,

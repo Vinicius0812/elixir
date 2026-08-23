@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  SectionList,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,6 +30,8 @@ import {
   saveLocalPantry,
   saveLocalShoppingList,
 } from '../services/pantryApi';
+import { groupIngredientsByCategory } from '../utils/ingredientCategories';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function RecommendationsScreen({ navigation }) {
   const { accessToken, drinks, user } = useAuth();
@@ -42,6 +46,9 @@ export default function RecommendationsScreen({ navigation }) {
   const [results, setResults] = useState(null);
   const [pantryHydrated, setPantryHydrated] = useState(false);
   const [shoppingBusyDrinkId, setShoppingBusyDrinkId] = useState(null);
+  const [collapsedCategories, setCollapsedCategories] = useState(() => new Set());
+  const sectionListRef = useRef(null);
+  const searchOffsetRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -141,6 +148,46 @@ export default function RecommendationsScreen({ navigation }) {
       ),
     [ingredients, normalizedQuery],
   );
+  const ingredientSections = useMemo(
+    () =>
+      groupIngredientsByCategory(filteredIngredients).map((section) => {
+        const collapsed =
+          !normalizedQuery && collapsedCategories.has(section.key);
+
+        return {
+          ...section,
+          collapsed,
+          totalCount: section.data.length,
+          selectedCount: section.data.filter((ingredient) =>
+            selectedIds.has(ingredient.id),
+          ).length,
+          data: collapsed ? [] : section.data,
+        };
+      }),
+    [collapsedCategories, filteredIngredients, normalizedQuery, selectedIds],
+  );
+
+  const toggleCategory = (categoryKey) => {
+    setCollapsedCategories((current) => {
+      const next = new Set(current);
+      if (next.has(categoryKey)) {
+        next.delete(categoryKey);
+      } else {
+        next.add(categoryKey);
+      }
+
+      return next;
+    });
+  };
+
+  const handleSearchFocus = () => {
+    setTimeout(() => {
+      sectionListRef.current?.getScrollResponder?.()?.scrollTo({
+        y: Math.max(0, searchOffsetRef.current - 16),
+        animated: true,
+      });
+    }, 250);
+  };
 
   const toggleIngredient = (ingredient) => {
     setSelectedIngredients((current) =>
@@ -298,14 +345,22 @@ export default function RecommendationsScreen({ navigation }) {
   }
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={filteredIngredients}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+      style={styles.container}
+    >
+      <SectionList
+        ref={sectionListRef}
+        sections={ingredientSections}
         keyExtractor={(item) => item.id}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps="handled"
+        stickySectionHeadersEnabled
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
-          <>
+          <View>
             <View style={styles.hero}>
               <Text style={styles.eyebrow}>Monte sua bancada</Text>
               <Text style={styles.title}>O que você tem disponível?</Text>
@@ -322,30 +377,6 @@ export default function RecommendationsScreen({ navigation }) {
                 <Text style={styles.basicNoticeText}>
                   {ASSUMED_BASIC_INGREDIENTS.join(', ')} já são considerados.
                 </Text>
-              </View>
-              <View style={styles.hubActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => navigation.navigate('ShoppingList')}
-                  style={styles.hubButton}
-                >
-                  <Ionicons name="cart-outline" size={18} color={colors.accent} />
-                  <Text style={styles.hubButtonText}>Lista de compras</Text>
-                </Pressable>
-                {!user.isGuest ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => navigation.navigate('Groups')}
-                    style={styles.hubButton}
-                  >
-                    <Ionicons
-                      name="people-outline"
-                      size={18}
-                      color={colors.accent}
-                    />
-                    <Text style={styles.hubButtonText}>Modo grupo</Text>
-                  </Pressable>
-                ) : null}
               </View>
             </View>
 
@@ -365,7 +396,9 @@ export default function RecommendationsScreen({ navigation }) {
             ) : null}
 
             <View style={styles.selectionHeader}>
-              <Text style={styles.sectionTitle}>Ingredientes</Text>
+              <Text style={[styles.sectionTitle, styles.selectionTitle]}>
+                Ingredientes
+              </Text>
               <Text style={styles.selectionCount}>
                 {selectedIngredients.length} selecionado(s)
               </Text>
@@ -388,13 +421,19 @@ export default function RecommendationsScreen({ navigation }) {
               </View>
             ) : null}
 
-            <View style={styles.searchField}>
+            <View
+              onLayout={(event) => {
+                searchOffsetRef.current = event.nativeEvent.layout.y;
+              }}
+              style={styles.searchField}
+            >
               <Ionicons name="search" size={19} color={colors.textFaint} />
               <TextInput
                 accessibilityLabel="Buscar ingrediente"
                 autoCapitalize="none"
                 autoCorrect={false}
                 onChangeText={setSearchQuery}
+                onFocus={handleSearchFocus}
                 placeholder="Buscar ingrediente..."
                 placeholderTextColor={colors.textFaint}
                 style={styles.searchInput}
@@ -411,7 +450,7 @@ export default function RecommendationsScreen({ navigation }) {
                 </Pressable>
               ) : null}
             </View>
-          </>
+          </View>
         }
         renderItem={({ item }) => {
           const selected = selectedIds.has(item.id);
@@ -440,43 +479,72 @@ export default function RecommendationsScreen({ navigation }) {
             </Pressable>
           );
         }}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>Nenhum ingrediente encontrado.</Text>
-        }
-        ListFooterComponent={
+        renderSectionHeader={({ section }) => (
           <Pressable
+            accessibilityLabel={`${section.collapsed ? 'Expandir' : 'Recolher'} categoria ${section.title}`}
             accessibilityRole="button"
-            accessibilityState={{
-              busy: submitting,
-              disabled: selectedIngredients.length === 0,
-            }}
-            disabled={selectedIngredients.length === 0 || submitting}
-            onPress={handleRecommend}
-            style={[
-              styles.primaryButton,
-              selectedIngredients.length === 0 && styles.primaryButtonDisabled,
-            ]}
+            accessibilityState={{ expanded: !section.collapsed }}
+            onPress={() => toggleCategory(section.key)}
+            style={styles.categoryHeader}
           >
-            {submitting ? (
-              <ActivityIndicator size="small" color={colors.white} />
-            ) : (
-              <>
-                <Ionicons name="sparkles" size={19} color={colors.white} />
-                <Text style={styles.primaryButtonText}>Ver recomendações</Text>
-              </>
-            )}
+            <View style={styles.categoryIdentity}>
+              <View style={styles.categoryIcon}>
+                <Ionicons name={section.icon} size={18} color={colors.accentSoft} />
+              </View>
+              <View>
+                <Text style={styles.categoryTitle}>{section.title}</Text>
+                <Text style={styles.categoryMeta}>
+                  {section.totalCount} {section.totalCount === 1 ? 'item' : 'itens'}
+                  {section.selectedCount > 0
+                    ? ` · ${section.selectedCount} selecionado(s)`
+                    : ''}
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name={section.collapsed ? 'chevron-down' : 'chevron-up'}
+              size={20}
+              color={colors.textMuted}
+            />
           </Pressable>
+        )}
+        ListEmptyComponent={
+          filteredIngredients.length === 0 ? (
+            <Text style={styles.emptyText}>Nenhum ingrediente encontrado.</Text>
+          ) : null
         }
       />
-    </View>
+
+      <Pressable
+        accessibilityLabel="Ver recomendações"
+        accessibilityRole="button"
+        accessibilityState={{
+          busy: submitting,
+          disabled: selectedIngredients.length === 0,
+        }}
+        disabled={selectedIngredients.length === 0 || submitting}
+        onPress={handleRecommend}
+        style={({ pressed }) => [
+          styles.floatingButton,
+          selectedIngredients.length === 0 && styles.primaryButtonDisabled,
+          pressed && selectedIngredients.length > 0 && styles.floatingButtonPressed,
+        ]}
+      >
+        {submitting ? (
+          <ActivityIndicator size="small" color={colors.white} />
+        ) : (
+          <>
+            <Ionicons name="sparkles" size={20} color={colors.white} />
+            <Text style={styles.primaryButtonText}>Recomendar</Text>
+          </>
+        )}
+      </Pressable>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
@@ -489,41 +557,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 32,
+    ...layout.contentWithFab,
   },
   resultsContent: {
-    padding: 16,
-    paddingBottom: 32,
+    ...layout.content,
   },
   hero: {
-    marginBottom: 18,
-    padding: 22,
-    borderRadius: 26,
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...layout.hero,
+    marginBottom: spacing.xl,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
-    marginBottom: 9,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 27,
-    lineHeight: 33,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  description: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
+  description: typography.screenDescription,
   basicNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -538,28 +583,6 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 13,
     lineHeight: 18,
-  },
-  hubActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 9,
-    marginTop: 12,
-  },
-  hubButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    minHeight: 42,
-    paddingHorizontal: 12,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  hubButtonText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '700',
   },
   sourceMessage: {
     marginBottom: 14,
@@ -581,11 +604,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
+    ...typography.sectionTitle,
     marginBottom: 12,
   },
+  selectionTitle: { marginBottom: 0 },
   selectionCount: {
     color: colors.accentSoft,
     fontSize: 12,
@@ -616,7 +638,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     height: 52,
-    marginBottom: 12,
+    marginBottom: 18,
     paddingHorizontal: 15,
     borderRadius: 17,
     borderWidth: 1,
@@ -667,15 +689,63 @@ const styles = StyleSheet.create({
   ingredientNameActive: {
     color: colors.text,
   },
-  primaryButton: {
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 62,
+    marginHorizontal: -2,
+    marginBottom: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  categoryIdentity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  categoryIcon: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 11,
+    backgroundColor: colors.surface,
+  },
+  categoryTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  categoryMeta: {
+    marginTop: 2,
+    color: colors.textFaint,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  floatingButton: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    minHeight: 54,
-    marginTop: 14,
-    borderRadius: 17,
+    minHeight: 56,
+    paddingHorizontal: 20,
+    borderRadius: 28,
     backgroundColor: colors.primary,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 8,
+    zIndex: 10,
+  },
+  floatingButtonPressed: {
+    transform: [{ scale: 0.97 }],
   },
   primaryButtonDisabled: {
     opacity: 0.45,

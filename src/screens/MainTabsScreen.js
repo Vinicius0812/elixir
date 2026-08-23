@@ -9,6 +9,7 @@ import HomeScreen from './HomeScreen';
 import ProfileScreen from './ProfileScreen';
 import WorkbenchScreen from './WorkbenchScreen';
 import { colors } from '../theme/colors';
+import { layout, radii, spacing } from '../theme/layout';
 
 const Tab = createBottomTabNavigator();
 
@@ -67,20 +68,17 @@ export default function MainTabsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: layout.screen,
   tabBar: {
     height: 78,
-    paddingTop: 9,
-    paddingBottom: 10,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.backgroundElevated,
     borderTopColor: colors.border,
   },
   tabItem: {
     marginHorizontal: 2,
-    borderRadius: 16,
+    borderRadius: radii.control,
   },
   icon: {
     width: 42,

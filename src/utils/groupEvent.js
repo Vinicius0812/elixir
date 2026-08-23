@@ -20,6 +20,19 @@ export function maskEventTime(value) {
 }
 
 export function parseEventDateTime(dateValue, timeValue, now = new Date()) {
+  const hasDate = Boolean(dateValue.trim());
+  const hasTime = Boolean(timeValue.trim());
+
+  if (!hasDate && !hasTime) {
+    return { eventAt: undefined };
+  }
+
+  if (!hasDate || !hasTime) {
+    return {
+      error: 'Preencha data e horário juntos ou deixe ambos em branco.',
+    };
+  }
+
   const dateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateValue);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeValue);
   if (!dateMatch || !timeMatch) {

@@ -25,13 +25,15 @@ export async function requestJson(url, options = {}) {
   } = options;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const isMultipartBody =
+    typeof FormData !== 'undefined' && requestOptions.body instanceof FormData;
 
   try {
     const response = await fetch(url, {
       ...requestOptions,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(isMultipartBody ? {} : { 'Content-Type': 'application/json' }),
         ...(headers ?? {}),
       },
     });

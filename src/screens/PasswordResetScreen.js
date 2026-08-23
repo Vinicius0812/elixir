@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +17,7 @@ import {
 } from '../services/authApi';
 import { colors } from '../theme/colors';
 import { useAuth } from '../contexts/AuthContext';
+import { layout, spacing, typography } from '../theme/layout';
 
 export default function PasswordResetScreen({ navigation, route }) {
   const { signOut, user } = useAuth();
@@ -59,10 +61,17 @@ export default function PasswordResetScreen({ navigation, route }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 12}
       style={styles.container}
     >
-      <View style={styles.card}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.card}>
         <Text style={styles.eyebrow}>Segurança da conta</Text>
         <Text style={styles.title}>
           {isReset ? 'Crie uma nova senha' : 'Esqueceu sua senha?'}
@@ -131,42 +140,27 @@ export default function PasswordResetScreen({ navigation, route }) {
             <Text style={styles.linkText}>Voltar para o login</Text>
           </Pressable>
         ) : null}
-      </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: layout.screen,
+  content: {
+    flexGrow: 1,
     justifyContent: 'center',
-    padding: 16,
-    backgroundColor: colors.background,
+    padding: spacing.md,
   },
   card: {
-    padding: 22,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...layout.card,
+    padding: spacing.xl,
   },
-  eyebrow: {
-    color: colors.accentSoft,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 26,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
+  eyebrow: typography.eyebrow,
+  title: typography.screenTitle,
   description: {
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.screenDescription,
     marginBottom: 20,
   },
   input: {
