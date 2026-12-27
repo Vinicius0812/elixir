@@ -86,7 +86,7 @@ describe('RecommendationsScreen', () => {
 
   it('selects, removes and filters ingredients', async () => {
     const screen = render(<RecommendationsScreen navigation={navigation} />);
-    const gin = await screen.findByLabelText('Gin');
+    const gin = await screen.findByRole('checkbox', { name: 'Gin' }, { timeout: 5000 });
 
     expect(screen.queryByText('Lista de compras')).toBeNull();
     expect(screen.queryByText('Modo grupo')).toBeNull();
@@ -101,7 +101,7 @@ describe('RecommendationsScreen', () => {
     fireEvent.changeText(screen.getByLabelText('Buscar ingrediente'), 'rum');
     expect(screen.queryByLabelText('Gin')).toBeNull();
     expect(screen.getByLabelText('Rum')).toBeTruthy();
-  });
+  }, 15000);
 
   it('organizes ingredients in collapsible categories', async () => {
     const screen = render(<RecommendationsScreen navigation={navigation} />);

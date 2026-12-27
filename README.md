@@ -68,8 +68,7 @@ O workflow em `.github/workflows/ci.yml` executa essas verificações em pushes 
 - dados não sensíveis e filas offline ficam no AsyncStorage;
 - o app não contém credenciais do banco ou chaves privadas;
 - use HTTPS para a API fora do ambiente local;
-- PostCSS e UUID transitivos foram atualizados por overrides compatíveis com Expo 54;
-- o advisory restante é do `image-size` usado pelo Metro. Como ainda não há release que o npm considere corrigido, os parsers afetados (`heif`, `icns` e `jxl`) são explicitamente desabilitados em `metro.config.js`. Eles não são formatos aceitos pelo catálogo do app;
+- PostCSS e UUID transitivos são fixados por overrides; ao atualizar o SDK, verifique se ainda são necessários;
 - a CI bloqueia vulnerabilidades críticas e qualquer futura troca de SDK deve repetir Expo Doctor, testes e export nativo.
 
 ## Estrutura

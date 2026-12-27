@@ -6,12 +6,6 @@
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./src/assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0A1020"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -20,7 +14,6 @@
         "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#0A1020"
       },
-      "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
@@ -35,6 +28,16 @@
           "photosPermission": "O Elixir acessa suas fotos para adicionar imagens aos drinks.",
           "cameraPermission": "O Elixir usa a câmera para fotografar os drinks.",
           "microphonePermission": false
+        }
+      ],
+      "expo-image",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./src/assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0A1020"
         }
       ]
     ]
